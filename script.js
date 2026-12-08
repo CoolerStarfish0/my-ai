@@ -6459,7 +6459,7 @@ loadAxonWritingSamples();
 
 
 // Coding model and reasoning preferences (persisted locally).
-let axonCodingModelPreference = "default";
+let axonCodingModelPreference = "everyday";
 let axonThinkingModePreference = "medium";
 const axonCodingModelSelect = document.getElementById("axonCodingModel");
 const axonThinkingModeSelect = document.getElementById("axonThinkingMode");
@@ -6469,12 +6469,13 @@ const axonSendButton = document.getElementById('sendButton');
 const axonModelControls = document.querySelector('.axon-model-controls');
 if (axonComposer && axonSendButton && axonModelControls) axonComposer.insertBefore(axonModelControls, axonSendButton);
 try {
-    axonCodingModelPreference = localStorage.getItem("axon_coding_model") || "default";
+    axonCodingModelPreference = localStorage.getItem("axon_coding_model") || "everyday";
+    if (axonCodingModelPreference === "default") axonCodingModelPreference = "everyday";
     axonThinkingModePreference = localStorage.getItem("axon_thinking_mode") || "medium";
 } catch {}
 function updateAxonModelStatus() {
     if (!axonModelStatus) return;
-    const modelLabel = axonCodingModelSelect?.selectedOptions?.[0]?.textContent?.trim() || "Axon default";
+    const modelLabel = axonCodingModelSelect?.selectedOptions?.[0]?.textContent?.trim() || "Everyday Chat & School";
     const thinkingLabel = axonThinkingModeSelect?.selectedOptions?.[0]?.textContent?.trim() || "Medium";
     axonModelStatus.textContent = "Local Ollama · " + modelLabel + " · " + thinkingLabel + " thinking guidance. Uses available GPU VRAM and system RAM.";
 }
