@@ -14,6 +14,7 @@
     <script type="module" src="script.js?v=axon-chatgpt-layout-1"></script>
     <script type="module" src="games.js?v=market-day-2"></script>
 </head>
+<body>
 
     <!-- ==========================================
          AXON RANK ANIMATION
@@ -172,6 +173,22 @@
                 <p id="axonGoogleStatus" class="axon-agent-note" role="status">Google connection status will appear here. Google tools require the one-time setup documented in the backend repository.</p>
                 <p id="axonCanvaStatus" class="axon-agent-note" role="status">Canva is not connected yet.</p>
                 <div class="axon-agent-actions" aria-label="Canva integration"><button id="axonCanvaConnectButton" type="button">🎨 Connect Canva</button><button id="axonCanvaRefreshButton" type="button">Check Canva connection</button><button id="axonCanvaDisconnectButton" type="button">Disconnect Canva</button></div>
+                <section class="axon-canva-tools" aria-label="Manage Canva designs">
+                    <h3>Canva designs</h3>
+                    <div class="axon-canva-create-row">
+                        <input id="axonCanvaDesignTitle" aria-label="New design title" type="text" maxlength="120" placeholder="Name your new design">
+                        <select id="axonCanvaDesignType" aria-label="Design type">
+                            <option value="doc">Document</option>
+                            <option value="presentation">Presentation</option>
+                        </select>
+                        <button id="axonCanvaCreateDesignButton" type="button" disabled>Create design</button>
+                    </div>
+                    <div class="axon-canva-search-row">
+                        <input id="axonCanvaDesignSearch" aria-label="Search Canva designs" type="search" maxlength="120" placeholder="Search your Canva designs">
+                        <button id="axonCanvaListDesignsButton" type="button" disabled>Load designs</button>
+                    </div>
+                    <div id="axonCanvaDesignResults" class="axon-canva-design-results" aria-live="polite"></div>
+                </section>
 
                 <div class="axon-agent-actions">
                     <button id="axonGoogleConnectButton" type="button">🔗 Connect Google / Reconnect</button>
