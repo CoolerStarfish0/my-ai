@@ -415,3 +415,71 @@ body.chat-sidebar-open .input-area{left:260px!important;width:min(calc(100% - 30
 .input-area #messageInput{flex:1 1 auto!important;width:100%!important;min-width:0!important;min-height:42px!important;max-height:180px!important;margin:0!important;padding:10px 4px!important;resize:none!important;border:0!important;outline:0!important;background:transparent!important;color:#252529!important;font-family:inherit!important;font-size:14px!important;line-height:1.5!important;box-shadow:none!important}
 .input-area #messageInput::placeholder{color:#92929a!important}
 .input-area #attachIm
+
+/* MOBILE OVERLAP FIX — dedicated narrow-screen layout */
+@media (max-width: 760px) {
+  html, body, .app { min-height: 100%; height: 100%; }
+  .app { height: 100dvh!important; }
+  .app>header:not(.shared-chat-dialog-header):not(.axon-mode-workspace-header) {
+    left: 0!important; right: 0!important; width:100%!important;
+    height:56px!important; min-height:56px!important;
+    padding:0 10px 0 58px!important; gap:6px!important;
+    overflow:hidden!important;
+  }
+  body.chat-sidebar-open .app>header:not(.shared-chat-dialog-header):not(.axon-mode-workspace-header) { left:0!important; }
+  .chat-sidebar-toggle, body.chat-sidebar-open .chat-sidebar-toggle {
+    top:10px!important; left:12px!important; right:auto!important;
+    width:36px!important; height:36px!important; z-index:1400!important;
+  }
+  .app>header .brand { flex:0 0 auto!important; min-width:0!important; }
+  .app>header .brand-mark { width:27px!important; height:27px!important; flex:0 0 27px!important; }
+  .app>header .brand h1 { font-size:13px!important; }
+  .app>header .auth-buttons { margin-left:auto!important; min-width:0!important; gap:4px!important; }
+  .app>header .auth-buttons #gamesButton, .app>header .auth-buttons #videoStudioButton,
+  .app>header .auth-buttons #guestButton { display:none!important; }
+  .app>header .auth-buttons #loginButton {
+    display:inline-flex!important; align-items:center!important; justify-content:center!important;
+    min-height:30px!important; max-width:86px!important; padding:5px 8px!important;
+    overflow:hidden!important; white-space:nowrap!important; font-size:9px!important;
+  }
+  #chat.chat {
+    top:56px!important; bottom:202px!important; left:0!important; right:0!important;
+    width:100%!important; padding:20px 14px 28px!important;
+    overflow-x:hidden!important;
+  }
+  body.chat-sidebar-open #chat.chat { left:0!important; }
+  .welcome-state { width:100%!important; max-width:100%!important; padding:0 8px!important; }
+  .welcome-title { max-width:100%!important; font-size:clamp(22px,6vw,27px)!important; line-height:1.18!important; overflow-wrap:anywhere!important; }
+  .welcome-subtitle,.welcome-description { max-width:100%!important; font-size:12px!important; }
+  .message { width:100%!important; max-width:100%!important; }
+  .message .bubble { overflow-wrap:anywhere!important; }
+  .axon-model-toolbar, body.chat-sidebar-open .axon-model-toolbar {
+    position:fixed!important; left:12px!important; right:12px!important;
+    bottom:calc(100px + env(safe-area-inset-bottom, 0px))!important;
+    width:auto!important; max-width:none!important; min-height:30px!important;
+    padding:0!important; margin:0!important; justify-content:center!important;
+    z-index:940!important;
+  }
+  .axon-model-controls { width:100%!important; display:flex!important; flex-wrap:nowrap!important; justify-content:center!important; gap:7px!important; }
+  .axon-model-field { min-width:0!important; flex:0 1 auto!important; }
+  .axon-model-field select { width:auto!important; min-width:0!important; max-width:min(54vw,205px)!important; }
+  .input-area, body:not(.chat-sidebar-open) .input-area, body.chat-sidebar-open .input-area {
+    position:fixed!important; left:12px!important; right:12px!important;
+    bottom:calc(18px + env(safe-area-inset-bottom, 0px))!important;
+    width:auto!important; max-width:none!important; min-height:60px!important;
+    margin:0!important; padding:8px 9px!important; gap:7px!important;
+    z-index:950!important;
+  }
+  .input-area #messageInput { min-width:0!important; width:100%!important; min-height:42px!important; max-height:120px!important; font-size:16px!important; }
+  .input-area #attachImageButton,.input-area #sendButton { flex:0 0 34px!important; width:34px!important; min-width:34px!important; height:34px!important; }
+  .input-area:after { top:calc(100% + 5px)!important; font-size:9px!important; }
+  .chat-sidebar { width:min(290px,86vw)!important; max-width:86vw!important; z-index:1350!important; }
+  .chat-sidebar-backdrop { z-index:1300!important; }
+}
+@media (max-width:390px) {
+  .app>header .auth-buttons #loginButton { max-width:70px!important; font-size:8px!important; }
+  .axon-model-controls { gap:4px!important; }
+  .axon-model-field select { max-width:48vw!important; font-size:9px!important; padding-left:6px!important; padding-right:18px!important; }
+  .input-area { border-radius:17px!important; }
+}
+
