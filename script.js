@@ -3627,7 +3627,11 @@ async function callAxonBackend(
                         detectMemoryTarget(
                             originalMessage,
                             isOwner
-                        )
+                        ),
+
+                    modelPreference: axonCodingModelPreference,
+
+                    thinkingMode: axonThinkingModePreference
                 })
             }
         );
@@ -6341,3 +6345,31 @@ loadAxonWritingSamples();
       }, "image/png");
     });
 })();
+
+
+// Coding model and reasoning preferences (persisted locally).
+let axonCodingModelPreference = "default";
+let axonThinkingModePreference = "medium";
+const axonCodingModelSelect = document.getElementById("axonCodingModel");
+const axonThinkingModeSelect = document.getElementById("axonThinkingMode");
+const axonModelStatus = document.getElementById("axonModelStatus");
+try {
+ axonCodingModelPreference = localStorage.getItem("axon_coding_model") || "default";
+ axonThinkingModePreference = localStorage.getItem("axon_thinking_mode") || "medium";
+} catch {}
+if (axonCodingModelSelect) {
+ if ([...axonCodingModelSelect.options].some(o=>o.value===axonCodingModelPreference)) axonCodingModelSelect.value=axonCodingModelPreference;
+ axonCodingModelSelect.addEventListener("change",()=>{
+  axonCodingModelPreference=axonCodingModelSelect.value;
+  try{localStorage.setItem("axon_coding_model",axonCodingModelPreference)}catch{}
+  if(axonModelStatus) axonModelStatus.textContent=axonCodingModelPreference==="default"?"Axon default model selected.":"Saved preference: "+axonCodingModelSelect.selectedOptions[0].textContent+". Backend/runtime support is required to route to this model.";
+ });
+}
+if (axonThinkingModeSelect) {
+ if ([...axonThinkingModeSelect.options].some(o=>o.value===axonThinkingModePreference)) axonThinkingModeSelect.value=axonThinkingModePreference;
+ axonThinkingModeSelect.addEventListener("change",()=>{
+  axonThinkingModePreference=axonThinkingModeSelect.value;
+  try{localStorage.setItem("axon_thinking_mode",axonThinkingModePreference)}catch{}
+  if(axonModelStatus) axonModelStatus.textContent="Thinking preference saved: "+axonThinkingModePreference+". Actual reasoning depth depends on model and backend support.";
+ });
+}
