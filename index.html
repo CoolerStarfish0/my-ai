@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="agent.css?v=axon-agent-1">
     <link rel="stylesheet" href="games.css">
     <link rel="stylesheet" href="video-studio.css?v=axon-video-studio-2">
-    <link rel="stylesheet" href="axon-refresh.css?v=20261208-sidebar-light-2">
+    <link rel="stylesheet" href="axon-refresh.css?v=20261208-sidebar-light-4">
     <script type="module" src="script.js?v=axon-model-controls-20261208"></script>
     <script type="module" src="games.js?v=market-day-2"></script>
 </head>
@@ -497,24 +497,24 @@
             <section class="axon-model-toolbar" aria-label="AI model settings">
                 <div class="axon-model-toolbar-heading">
                     <span class="axon-model-kicker">MODEL CONFIGURATION</span>
-                    <span class="axon-model-hardware">LOCAL + CLOUD OPTIONS</span>
+                    <span class="axon-model-hardware">LOCAL MODELS · GPU + RAM</span>
                 </div>
                 <div class="axon-model-controls">
                     <label class="axon-model-field"><span>Coding model</span>
                         <select id="axonCodingModel" aria-label="Coding model">
                             <optgroup label="Coding specialists">
-                                <option value="deepseek-coder-v2">DeepSeek Coder V2 · Installed locally</option>
-                                <option value="codestral">Codestral</option>
-                                <option value="starcoder2">StarCoder2</option>
-                                <option value="devstral">Devstral</option>
-                                <option value="granite-code">Granite Code</option>
-                                <option value="codegemma">CodeGemma</option>
+                                <option value="deepseek-coder-v2">DeepSeek Coder V2 16B · Local</option>
+                                <option value="codestral">Codestral 22B</option>
+                                <option value="starcoder2">StarCoder2 15B</option>
+                                <option value="devstral">Devstral 24B</option>
+                                <option value="granite-code">Granite Code 8B</option>
+                                <option value="codegemma">CodeGemma 7B</option>
                             </optgroup>
                             <optgroup label="General models for coding">
-                                <option value="gemma">Gemma</option>
-                                <option value="mistral">Mistral</option>
-                                <option value="llama">Llama</option>
-                                <option value="deepseek-r1">DeepSeek R1</option>
+                                <option value="gemma">Gemma 7B</option>
+                                <option value="mistral">Mistral 7B</option>
+                                <option value="llama">Llama 3.1 8B</option>
+                                <option value="deepseek-r1">DeepSeek R1 8B</option>
                             </optgroup>
                             <option value="default" selected>Axon default · DeepSeek Coder V2 16B</option>
                         </select>
@@ -527,7 +527,7 @@
                         </select>
                     </label>
                 </div>
-                <p id="axonModelStatus" class="axon-model-status" role="status">Choose model and reasoning preferences. Actual model availability depends on your connected runtime.</p>
+                <p id="axonModelStatus" class="axon-model-status" role="status">Models run locally through Ollama. Larger models can share work between GPU VRAM and system RAM.</p>
             </section>
 
             <div class="input-area">

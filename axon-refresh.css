@@ -222,3 +222,19 @@ button:focus-visible { outline: 3px solid rgba(98,87,217,.22) !important; outlin
   .axon-model-field { flex: 1 1 100% !important; }
   .axon-model-field select { width: 100% !important; max-width: none !important; }
 }
+/* Readable selected text on the light theme. */
+::selection { background:#d9d5ff !important; color:#1c2140 !important; }
+::-moz-selection { background:#d9d5ff !important; color:#1c2140 !important; }
+select option:checked { background:#e7e4ff !important; color:#202a3b !important; }
+
+/* Match the image studio to Axon's light workspace. */
+#axonImageStudioModal { background:rgba(24,31,48,.34) !important; backdrop-filter:blur(8px) !important; }
+.axon-image-studio { background:#fff !important; color:#202a3b !important; border:1px solid #e5e8f0 !important; box-shadow:0 24px 80px rgba(23,32,51,.18) !important; }
+.axon-image-studio-head h2 { color:#202a3b !important; }
+.axon-image-studio p, .axon-image-studio label { color:#697589 !important; }
+.axon-image-studio textarea, .axon-image-studio input, .axon-image-studio select {
+  background:#fff !important; color:#202a3b !important; border:1px solid #dfe3ec !important;
+}
+.axon-image-studio textarea::placeholder { color:#9aa3b2 !important; }
+.axon-image-studio button { background:#f4f3ff !important; color:#5146c7 !important; border:1px solid #dedafc !important; }
+.axon-image-studio button:hover { background:#eae8ff !important; }
