@@ -3019,3 +3019,33 @@ body.axon-mode-open{overflow:hidden}
 .chat-sidebar-toggle{z-index:1024}
 @media(min-width:1050px){body.chat-sidebar-open .app{padding-left:340px}body.chat-sidebar-open .chat-sidebar-toggle{left:352px}}
 @media(max-width:1049px){.chat-sidebar{width:min(340px,88vw)}}
+
+
+/* AXON WHITE WORKSPACE REFRESH */
+:root{color-scheme:light;--axon-ink:#172033;--axon-muted:#778196;--axon-line:#e7eaf0;--axon-canvas:#f6f8fb;--axon-accent:#5b63e8}
+html,body,.app,main{background:var(--axon-canvas)!important;color:var(--axon-ink)!important}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app>header,header:not(.axon-mode-workspace-header):not(.video-studio-header){background:rgba(255,255,255,.94)!important;border-color:var(--axon-line)!important;box-shadow:0 1px 0 rgba(22,32,51,.035)!important;backdrop-filter:blur(18px)}
+.chat-sidebar{background:#fff!important;border-right:1px solid var(--axon-line)!important;box-shadow:8px 0 32px rgba(30,41,59,.035)}
+.chat-sidebar-heading,.brand h1,.brand p,.chat-storage-note{color:var(--axon-ink)!important}
+.brand-mark{background:linear-gradient(145deg,#6974f5,#454bd0)!important;color:#fff!important;border-radius:13px!important;box-shadow:0 5px 14px rgba(91,99,232,.2)}
+button{transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+button:not(:disabled):hover{transform:translateY(-1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(91,99,232,.22);outline-offset:2px}
+.chat{background:transparent!important}.welcome-title{color:#1d2740!important;letter-spacing:-.055em}
+.welcome-subtitle,.welcome-description{color:var(--axon-muted)!important}
+.input-area{background:#fff!important;border:1px solid #e1e5ed!important;border-radius:20px!important;box-shadow:0 12px 40px rgba(25,35,60,.075)!important;padding:12px!important}
+.input-area textarea{color:var(--axon-ink)!important}
+#sendButton{background:var(--axon-accent)!important;color:#fff!important;border-radius:12px!important}
+#attachImageButton{background:#f1f3f8!important;color:#4c5670!important;border-radius:12px!important}
+pre{background:#171c2b!important;color:#f4f6ff!important;border:1px solid #2a3248!important}
+a{color:#505bd7}::selection{background:rgba(91,99,232,.2);color:#172033}
+.axon-model-toolbar{width:min(100%,920px);margin:0 auto 12px;padding:13px 16px;background:rgba(255,255,255,.96);border:1px solid var(--axon-line);border-radius:17px;box-shadow:0 5px 20px rgba(25,35,60,.035)}
+.axon-model-toolbar-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px}
+.axon-model-kicker{color:#5962d8;font-size:10px;font-weight:800;letter-spacing:.13em}
+.axon-model-hardware{color:#8992a4;font-size:10px;font-weight:700;letter-spacing:.08em}
+.axon-model-controls{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(150px,1fr);gap:10px}
+.axon-model-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:#69748a;font-size:11px;font-weight:700}
+.axon-model-field select{width:100%;min-height:39px;padding:8px 11px;border:1px solid #e2e6ef;border-radius:10px;background:#f9faff;color:#202a40;font-size:13px;font-weight:600}
+.axon-model-status{margin:8px 1px 0;color:#8992a4;font-size:11px;line-height:1.45}
+@media(max-width:640px){.axon-model-toolbar{padding:11px;border-radius:14px}.axon-model-controls{grid-template-columns:1fr}.axon-model-hardware{display:none}.input-area{border-radius:16px!important}}
