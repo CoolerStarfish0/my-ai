@@ -351,3 +351,6 @@ body.chat-sidebar-open .chat-sidebar-toggle{left:min(286px,calc(88vw + 6px))!imp
 #chat .message .bubble{max-width:88%!important;font-size:14px!important}
 }
 
+/* Keep the secondary Axon tools reachable on desktop. */
+@media(min-width:1050px){.app>header #gamesButton,.app>header #videoStudioButton{display:inline-flex!important;align-items:center!important;}}
+@media(max-width:1049px){.app>header #gamesButton,.app>header #videoStudioButton{display:none!important;}}
