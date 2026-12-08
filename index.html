@@ -469,6 +469,43 @@
 
             <div id="imageAttachmentTray" class="image-attachment-tray hidden" aria-label="Attached images"></div>
             <input id="imageUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+
+            <section class="axon-model-toolbar" aria-label="AI model settings">
+                <div class="axon-model-toolbar-heading">
+                    <span class="axon-model-kicker">MODEL CONFIGURATION</span>
+                    <span class="axon-model-hardware">LOCAL + CLOUD OPTIONS</span>
+                </div>
+                <div class="axon-model-controls">
+                    <label class="axon-model-field"><span>Coding model</span>
+                        <select id="axonCodingModel" aria-label="Coding model">
+                            <optgroup label="Coding specialists">
+                                <option value="deepseek-coder-v2">DeepSeek Coder V2</option>
+                                <option value="codestral">Codestral</option>
+                                <option value="starcoder2">StarCoder2</option>
+                                <option value="devstral">Devstral</option>
+                                <option value="granite-code">Granite Code</option>
+                                <option value="codegemma">CodeGemma</option>
+                            </optgroup>
+                            <optgroup label="General models for coding">
+                                <option value="gemma">Gemma</option>
+                                <option value="mistral">Mistral</option>
+                                <option value="llama">Llama</option>
+                                <option value="deepseek-r1">DeepSeek R1</option>
+                            </optgroup>
+                            <option value="default" selected>Axon default model</option>
+                        </select>
+                    </label>
+                    <label class="axon-model-field"><span>Thinking mode</span>
+                        <select id="axonThinkingMode" aria-label="Thinking mode">
+                            <option value="off">Off</option><option value="low">Low</option>
+                            <option value="medium" selected>Medium</option><option value="high">High</option>
+                            <option value="maximum">Maximum</option>
+                        </select>
+                    </label>
+                </div>
+                <p id="axonModelStatus" class="axon-model-status" role="status">Choose model and reasoning preferences. Actual model availability depends on your connected runtime.</p>
+            </section>
+
             <div class="input-area">
                 <button id="attachImageButton" class="attach-image-button" type="button" aria-label="Attach images" title="Attach images">＋</button>
                 <textarea id="messageInput" placeholder="Talk to Axon..." rows="1"></textarea>
