@@ -507,3 +507,46 @@ body.chat-sidebar-open .input-area{left:260px!important;width:min(calc(100% - 30
  .input-area .axon-model-field:after{display:none!important}
  .input-area #sendButton{order:3!important;margin-left:auto!important;flex:0 0 36px!important}
 }
+
+/* Send control: fixed circular hit target with a high-contrast arrow. */
+.input-area #sendButton {
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #202123 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    line-height: 1 !important;
+    overflow: hidden !important;
+}
+.input-area #sendButton .send-arrow-icon {
+    display: block !important;
+    width: 19px !important;
+    height: 19px !important;
+    fill: none !important;
+    stroke: #ffffff !important;
+    stroke-width: 2.2 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    flex: 0 0 19px !important;
+    pointer-events: none !important;
+}
+.input-area #sendButton:hover {
+    background: #34363a !important;
+}
+.input-area #sendButton:focus-visible {
+    outline: 2px solid #8b83ff !important;
+    outline-offset: 3px !important;
+}
