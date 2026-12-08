@@ -6464,6 +6464,10 @@ let axonThinkingModePreference = "medium";
 const axonCodingModelSelect = document.getElementById("axonCodingModel");
 const axonThinkingModeSelect = document.getElementById("axonThinkingMode");
 const axonModelStatus = document.getElementById("axonModelStatus");
+const axonComposer = document.querySelector('.input-area');
+const axonSendButton = document.getElementById('sendButton');
+const axonModelControls = document.querySelector('.axon-model-controls');
+if (axonComposer && axonSendButton && axonModelControls) axonComposer.insertBefore(axonModelControls, axonSendButton);
 try {
     axonCodingModelPreference = localStorage.getItem("axon_coding_model") || "default";
     axonThinkingModePreference = localStorage.getItem("axon_thinking_mode") || "medium";
