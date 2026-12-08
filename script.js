@@ -453,6 +453,11 @@ let sharedChatRefreshBusy = false;
 const chatSidebar = document.getElementById("chatSidebar");
 const chatHistoryList = document.getElementById("chatHistoryList");
 const chatSidebarToggle = document.getElementById("chatSidebarToggle");
+if (window.matchMedia("(min-width: 1050px)").matches) {
+    document.body.classList.add("chat-sidebar-open");
+    chatSidebarToggle?.setAttribute("aria-expanded", "true");
+}
+
 function chatStorageKey() {
     const user = auth.currentUser;
     return CHAT_STORE_PREFIX + (user ? user.uid : "signed_out");
