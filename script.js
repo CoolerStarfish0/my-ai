@@ -564,7 +564,10 @@ function renderSavedChats() {
         empty.textContent = "No saved chats yet. Start a conversation!";
         chatHistoryList.append(empty);
     }
+    let titlesChanged = false;
     for (const item of savedChats) {
+        const generatedTitle = buildConversationTitle(item.messages);
+        if (generatedTitle && item.title !== generatedTitle) { item.title = generatedTitle; titlesChanged = true; }
         const row = document.createElement("div");
         row.className = "chat-history-item" + (item.id === activeChatId ? " active" : "");
         const open = document.createElement("button");
@@ -587,6 +590,11 @@ function renderSavedChats() {
             void deleteChatFromCloud(item.id);
         });
         row.append(open, del); chatHistoryList.append(row);
+    }
+    if (titlesChanged) {
+        saveChatHistoryLocally();
+        const activeItem = savedChats.find(chat => chat.id === activeChatId);
+        if (activeItem) void saveOneChatToCloud(activeItem);
     }
 }
 function closeChatSidebar() {
@@ -625,6 +633,32 @@ function startNewSavedChat() {
     renderSavedChats(); closeChatSidebar();
     messageInput?.focus();
 }
+function buildConversationTitle(messages = []) {
+    const stopWords = new Set("about after again all also an and any are as at be because been before being between both but by can could did do does doing down each for from further get got had has have having he her here hers him his how i if in into is it its just like may me might more most my new no not of off on once only or other our out over own same she should so some such than that the their them then there these they this those through to too up us very was we were what when where which while who why will with would you your axon".split(" "));
+    const text = messages
+        .filter(message => message && ["USER", "AXON"].includes(message.role))
+        .map(message => String(message.content || ""))
+        .join(" ")
+        .replaceAll("\n", " ")
+        .replaceAll("\t", " ")
+        .toLowerCase();
+    const counts = new Map();
+    text.split(" ").forEach((rawWord, index) => {
+        if (rawWord.startsWith("http")) return;
+        const word = rawWord.replace(/[^a-z0-9'-]/gi, "");
+        if (word.length < 3 || stopWords.has(word) || /^[0-9]+$/.test(word)) return;
+        const current = counts.get(word) || { count: 0, first: index };
+        current.count += 1;
+        counts.set(word, current);
+    });
+    const keywords = [...counts.entries()]
+        .sort((a, b) => b[1].count - a[1].count || a[1].first - b[1].first)
+        .slice(0, 5)
+        .sort((a, b) => a[1].first - b[1].first)
+        .map(([word]) => word.charAt(0).toUpperCase() + word.slice(1));
+    return keywords.join(" ").slice(0, 55) || "New chat";
+}
+
 function saveChatMessage(role, content, attachments = []) {
     if (!auth.currentUser || !["USER", "AXON"].includes(role)) return;
     if (activeSharedChatId) {
@@ -639,7 +673,7 @@ function saveChatMessage(role, content, attachments = []) {
     if (!item) return;
     item.messages.push({ role, content: String(content).slice(0, 30000), ...(attachments.length ? { attachments: attachments.map(image => ({ name: image.name, mimeType: image.mimeType, data: image.data, size: image.size })) } : {}) });
     const messageId = generateId("msg");
-    if (role === "USER" && item.title === "New chat") item.title = String(content).replace(/\\s+/g, " ").slice(0, 55) || "New chat";
+    item.title = buildConversationTitle(item.messages);
     item.updatedAt = Date.now();
     savedChats.sort((a, b) => b.updatedAt - a.updatedAt);
     persistSavedChats();
@@ -653,6 +687,19 @@ chatSidebarToggle?.addEventListener("click", () => {
 document.getElementById("chatSidebarClose")?.addEventListener("click", closeChatSidebar);
 document.getElementById("chatSidebarBackdrop")?.addEventListener("click", closeChatSidebar);
 document.getElementById("chatNewButton")?.addEventListener("click", startNewSavedChat);
+const sidebarPluginsButton = document.getElementById("sidebarPluginsButton");
+const sidebarPluginsDetails = document.getElementById("sidebarPluginsDetails");
+sidebarPluginsButton?.addEventListener("click", () => {
+    const expanded = !sidebarPluginsDetails?.open;
+    if (sidebarPluginsDetails) sidebarPluginsDetails.open = expanded;
+    sidebarPluginsButton.setAttribute("aria-expanded", String(expanded));
+});
+document.getElementById("axonMakeImageButton")?.addEventListener("click", () => {
+    const imageStudioButton = document.getElementById("axonImageStudioButton");
+    if (imageStudioButton) imageStudioButton.click();
+    else addMessage("AI", "Axon Image Studio is still loading. Try again in a moment.");
+    closeChatSidebar();
+});
 
 
 // The persistent on-screen warning explains that signed-in chat messages are saved to the Owner Panel.
