@@ -186,3 +186,39 @@ button:focus-visible { outline: 3px solid rgba(98,87,217,.22) !important; outlin
   .axon-model-toolbar select { width: 100%; max-width: none; }
   #axonModelStatus { width: 100%; }
 }
+
+/* Compact settings row for the existing model controls */
+.axon-model-toolbar {
+  display: flex !important; align-items: end !important; justify-content: space-between !important;
+  flex-wrap: wrap !important; gap: 12px !important; width: min(980px, calc(100% - 28px)) !important;
+  margin: 0 auto 8px !important; padding: 10px 13px !important;
+  border: 1px solid #e5e8f0 !important; border-radius: 14px !important;
+  background: #fff !important; box-shadow: 0 4px 18px rgba(23,32,51,.035) !important;
+}
+.axon-model-toolbar-heading { display: grid !important; gap: 4px !important; }
+.axon-model-kicker { color: #758096 !important; font-size: 10px !important; font-weight: 800 !important; letter-spacing: .09em !important; }
+.axon-model-hardware { color: #9aa2b1 !important; font-size: 10px !important; }
+.axon-model-controls { display: flex !important; align-items: end !important; flex-wrap: wrap !important; gap: 10px !important; }
+.axon-model-field { display: grid !important; gap: 4px !important; color: #758096 !important; font-size: 10px !important; font-weight: 800 !important; }
+.axon-model-field > span { color: #758096 !important; }
+.axon-model-field select {
+  min-width: 180px !important; max-width: min(44vw, 280px) !important; min-height: 36px !important;
+  padding: 6px 30px 6px 9px !important; border: 1px solid #e1e5ee !important;
+  border-radius: 8px !important; background: #fff !important; color: #253047 !important;
+  font: 600 12px/1.2 Inter, ui-sans-serif, system-ui, sans-serif !important;
+}
+.axon-model-status { width: 100% !important; margin: 0 !important; color: #8a93a3 !important; font-size: 11px !important; }
+.owner-tunnel-actions { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin-top: 10px !important; }
+.owner-tunnel-actions button {
+  min-height: 38px !important; padding: 8px 12px !important; border: 1px solid #dedafc !important;
+  border-radius: 9px !important; background: #f4f3ff !important; color: #5146c7 !important;
+  font-weight: 700 !important; cursor: pointer !important;
+}
+.owner-tunnel-actions button:hover { background: #eae8ff !important; }
+#ownerTunnelUrl { width: 100% !important; color: #202a3b !important; background: #fff !important; }
+@media(max-width:560px) {
+  .axon-model-toolbar { align-items: stretch !important; }
+  .axon-model-controls { width: 100% !important; }
+  .axon-model-field { flex: 1 1 100% !important; }
+  .axon-model-field select { width: 100% !important; max-width: none !important; }
+}
