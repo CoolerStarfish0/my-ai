@@ -956,3 +956,9 @@ body.axon-plugins-open { overflow: hidden !important; }
   background: #fff0f1 !important;
   color: #d84b5b !important;
 }
+
+
+/* Lift the chat composer slightly on desktop so it clears the Windows taskbar area. */
+@media (min-width: 761px) {
+  .input-area { transform: translateY(-14px) !important; }
+}
