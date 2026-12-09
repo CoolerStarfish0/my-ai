@@ -1515,6 +1515,7 @@ ownerTunnelSyncButton?.addEventListener("click", () => { void saveOwnerTunnelCon
 ownerTunnelRefreshButton?.addEventListener("click", () => { void loadOwnerTunnelConfig(); });
 
 function closeOwnerAnalyticsPanel() {
+    ownerAnalyticsPanel?.classList.remove("owner-analytics-loading");
     ownerAnalyticsPanel?.classList.add("hidden");
     ownerAnalyticsBackdrop?.classList.add("hidden");
     ownerAnalyticsPanel?.setAttribute("aria-hidden", "true");
@@ -1523,10 +1524,14 @@ function closeOwnerAnalyticsPanel() {
 ownerAnalyticsButton?.addEventListener("click", async () => {
     const user = auth.currentUser;
     if (!user || user.isAnonymous || user.uid !== OWNER_UID) return;
+    ownerAnalyticsPanel?.classList.add("owner-analytics-loading");
     ownerAnalyticsPanel?.classList.remove("hidden");
     ownerAnalyticsBackdrop?.classList.remove("hidden");
     ownerAnalyticsPanel?.setAttribute("aria-hidden", "false");
-    await Promise.all([loadOwnerVisitorLogs(), loadOwnerRankUsers(), loadFeatureAnalytics(), loadOwnerTunnelConfig()]);
+    const status = document.getElementById("ownerVisitorStatus");
+    if (status) status.textContent = "Establishing secure connections…";
+    await Promise.allSettled([loadOwnerVisitorLogs(), loadOwnerRankUsers(), loadFeatureAnalytics(), loadOwnerTunnelConfig()]);
+    ownerAnalyticsPanel?.classList.remove("owner-analytics-loading");
 });
 ownerAnalyticsClose?.addEventListener("click", closeOwnerAnalyticsPanel);
 ownerAnalyticsBackdrop?.addEventListener("click", closeOwnerAnalyticsPanel);
@@ -1548,9 +1553,14 @@ async function loadOwnerRankUsers() {
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Could not load registered accounts.");
-        ownerRankUsers = Array.isArray(data.users) ? data.users : [];
+        ownerRankUsers = (Array.isArray(data.users) ? data.users : []).filter(account => {
+            const name = String(account?.displayName || "").trim();
+            const email = String(account?.email || "").trim();
+            const placeholder = /^(unnamed(?:\\s+user|\\s+account)?|unknown(?:\\s+user)?|user)$/i.test(name);
+            return !placeholder && Boolean(name || email);
+        });
         renderOwnerRankUsers();
-        ownerRankStatus.textContent = `${ownerRankUsers.length} registered account(s)${data.truncated ? " shown (first 5,000)" : ""}. Set rank and credit limit independently; blank limit restores the rank default.`;
+        ownerRankStatus.textContent = `${ownerRankUsers.length} registered account(s)${data.truncated ? " shown (first 5,000)" : ""}. Unnamed accounts are hidden. Set rank and credit limit independently; blank limit restores the rank default.`;
     } catch (error) {
         ownerRankStatus.textContent = error.message || "Could not load registered accounts.";
     }
