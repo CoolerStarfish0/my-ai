@@ -6205,27 +6205,10 @@ function startAxonThinkingAnimation(messageWrapper) {
     const bubble = messageWrapper?.querySelector(".bubble");
     if (!bubble) return;
     bubble.classList.add("axon-thinking-bubble");
-    let count = 2;
-    const word = "Thinking";
-    const draw = () => {
-        bubble.replaceChildren();
-        for (const character of word.slice(0, count)) {
-            const letter = document.createElement("span");
-            letter.className = count > 2 && bubble.childElementCount >= 2 ? "axon-thinking-letter" : "";
-            letter.textContent = character;
-            bubble.appendChild(letter);
-        }
-    };
-    draw();
-    const step = () => {
-        const delay = count >= word.length ? 900 : 320;
-        messageWrapper._axonThinkingTimer = setTimeout(() => {
-            count = count >= word.length ? 2 : count + 1;
-            draw();
-            step();
-        }, delay);
-    };
-    step();
+    const label = document.createElement("span");
+    label.className = "axon-thinking-shimmer";
+    label.textContent = "Thinking";
+    bubble.replaceChildren(label);
 }
 
 function removeThinkingBubble() {
