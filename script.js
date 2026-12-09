@@ -6419,7 +6419,9 @@ loadAxonWritingSamples();
     const launch = document.createElement("button");
     launch.id = "axonImageStudioButton"; launch.type = "button";
     launch.textContent = "🎨 Create image"; launch.title = "Generate pixel art with Axon";
-    composer.insertBefore(launch, composer.querySelector("#messageInput"));
+    // Keep the image-studio launcher available to the sidebar, but not in the chat composer.
+    launch.hidden = true;
+    document.body.append(launch);
 
     const modal = document.createElement("div");
     modal.id = "axonImageStudioModal";
