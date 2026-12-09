@@ -591,7 +591,7 @@ body.chat-sidebar-open .input-area{left:260px!important;width:min(calc(100% - 30
     linear-gradient(152deg, transparent 48.8%, rgba(37,99,235,.55) 49.5%, rgba(37,99,235,.55) 50.5%, transparent 51.2%),
     linear-gradient(90deg, transparent 49.2%, rgba(37,99,235,.45) 49.7%, rgba(37,99,235,.45) 50.3%, transparent 50.8%);
   background-size: 44px 44px, 100% 100%, 100% 100%, 100% 100%;
-  animation: ownerCircuitReveal 1.15s ease-out both;
+  animation: ownerCircuitPulse 1.15s ease-in-out infinite;
 }
 .owner-analytics-panel.owner-analytics-loading::after {
   content: "CONNECTING TO OWNER DATA";
@@ -605,16 +605,15 @@ body.chat-sidebar-open .input-area{left:260px!important;width:min(calc(100% - 30
   letter-spacing: .16em;
   text-align: center;
   pointer-events: none;
-  animation: ownerCircuitLabel 1.15s ease-out both;
+  animation: ownerCircuitLabel 1.15s ease-in-out infinite;
 }
-@keyframes ownerCircuitReveal {
-  0% { clip-path: inset(0 0 0 0); opacity: 1; }
-  72% { clip-path: inset(0 0 0 0); opacity: .92; }
-  100% { clip-path: inset(0 0 100% 0); opacity: 0; }
+@keyframes ownerCircuitPulse {
+  0%, 100% { background-position: 0 0, 0 0, 0 0, 0 0; }
+  50% { background-position: 22px 22px, 0 0, 0 0, 0 0; }
 }
 @keyframes ownerCircuitLabel {
-  0%, 70% { opacity: 1; }
-  100% { opacity: 0; }
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
 }
 
 /* Keep Google account actions below mobile browser chrome and safe areas. */
