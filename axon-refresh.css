@@ -719,3 +719,129 @@ body.axon-plugins-open { overflow: hidden !important; }
   .axon-plugins-workspace-body .axon-agent-heading { display: grid !important; }
   .axon-plugins-workspace-body .axon-agent-actions button { flex: 1 1 100% !important; }
 }
+
+
+/* AXON DARK PLUGINS WORKSPACE + QUIET OWNER PANEL */
+#sidebarPluginsDetails .sidebar-modes-content {
+  background: #08090b !important;
+  color: #f4f4f5 !important;
+  border: 1px solid #25272b !important;
+  border-radius: 18px !important;
+}
+#sidebarPluginsDetails .axon-agent-panel,
+#sidebarPluginsDetails .axon-canva-tools,
+#sidebarPluginsDetails .axon-agent-actions,
+#sidebarPluginsDetails .axon-agent-help,
+#sidebarPluginsDetails .axon-mode-picker,
+#sidebarPluginsDetails .axon-canva-design-item {
+  color: #f4f4f5 !important;
+  background: #101114 !important;
+  border: 1px solid #292b30 !important;
+  box-shadow: none !important;
+}
+#sidebarPluginsDetails .axon-agent-panel h2,
+#sidebarPluginsDetails .axon-agent-panel h3,
+#sidebarPluginsDetails .axon-agent-panel strong,
+#sidebarPluginsDetails .axon-canva-tools h3,
+#sidebarPluginsDetails .axon-agent-actions label {
+  color: #f5f5f5 !important;
+}
+#sidebarPluginsDetails .axon-agent-panel p,
+#sidebarPluginsDetails .axon-agent-note,
+#sidebarPluginsDetails .sidebar-modes-caption {
+  color: #a1a1aa !important;
+}
+#sidebarPluginsDetails .axon-agent-actions[aria-label="Google agent permissions"] {
+  background: #101114 !important;
+  border: 1px solid #292b30 !important;
+  box-shadow: none !important;
+}
+#sidebarPluginsDetails .axon-agent-actions button,
+#sidebarPluginsDetails .axon-mode-picker button,
+#sidebarPluginsDetails .axon-canva-tools button {
+  color: #ededed !important;
+  background: #1a1b1f !important;
+  border: 1px solid #34363c !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+#sidebarPluginsDetails .axon-agent-actions button:hover,
+#sidebarPluginsDetails .axon-mode-picker button:hover,
+#sidebarPluginsDetails .axon-canva-tools button:hover {
+  color: #fff !important;
+  background: #26282d !important;
+  border-color: #555860 !important;
+}
+#sidebarPluginsDetails input,
+#sidebarPluginsDetails select,
+#sidebarPluginsDetails textarea {
+  color: #f4f4f5 !important;
+  background: #090a0c !important;
+  border: 1px solid #34363c !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+#sidebarPluginsDetails input::placeholder,
+#sidebarPluginsDetails textarea::placeholder { color: #777b84 !important; }
+#sidebarPluginsDetails .axon-canva-tools {
+  gap: 14px !important;
+  padding: 18px !important;
+  border-radius: 16px !important;
+}
+#sidebarPluginsDetails .axon-canva-tools h3 {
+  font-size: 16px !important;
+  letter-spacing: -.02em !important;
+}
+#sidebarPluginsDetails .axon-canva-create-row,
+#sidebarPluginsDetails .axon-canva-search-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+#sidebarPluginsDetails .axon-canva-create-row input,
+#sidebarPluginsDetails .axon-canva-create-row select,
+#sidebarPluginsDetails .axon-canva-search-row input,
+#sidebarPluginsDetails .axon-canva-search-row select {
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 42px !important;
+}
+#sidebarPluginsDetails .axon-canva-design-results { gap: 10px !important; }
+#sidebarPluginsDetails .axon-canva-design-item {
+  padding: 14px !important;
+  border-radius: 12px !important;
+}
+#sidebarPluginsDetails .axon-canva-design-item a {
+  color: #f4f4f5 !important;
+  font-weight: 650 !important;
+  text-decoration: none !important;
+}
+#sidebarPluginsDetails .axon-canva-design-item a:hover { text-decoration: underline !important; }
+#sidebarPluginsDetails .axon-canva-tools button { min-height: 40px !important; }
+#sidebarPluginsDetails .axon-canva-tools button:first-child {
+  background: #f4f4f5 !important;
+  color: #09090b !important;
+  border-color: #f4f4f5 !important;
+  font-weight: 750 !important;
+}
+#sidebarPluginsDetails .axon-canva-tools button:first-child:hover {
+  background: #d4d4d8 !important;
+  color: #09090b !important;
+}
+#sidebarPluginsDetails .axon-agent-panel,
+#sidebarPluginsDetails .axon-canva-tools,
+#sidebarPluginsDetails .axon-agent-actions { accent-color: #d4d4d8 !important; }
+
+/* Remove every entrance flourish from the Owner Panel without changing its contents. */
+#ownerAnalyticsPanel {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+#ownerAnalyticsPanel::before,
+#ownerAnalyticsPanel::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+  background-image: none !important;
+}
