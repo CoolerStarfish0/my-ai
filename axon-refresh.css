@@ -845,3 +845,16 @@ body.axon-plugins-open { overflow: hidden !important; }
   animation: none !important;
   background-image: none !important;
 }
+
+
+/* Minimal flashing Thinking indicator */
+.message.ai .bubble.axon-thinking-bubble {
+  animation: axon-thinking-flash 1.15s ease-in-out infinite !important;
+}
+@keyframes axon-thinking-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message.ai .bubble.axon-thinking-bubble { animation: none !important; }
+}
