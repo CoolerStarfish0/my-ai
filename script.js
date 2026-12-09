@@ -3697,7 +3697,8 @@ async function callAxonBackend(
     user,
     systemPrompt,
     originalMessage,
-    isOwner
+    isOwner,
+    onToken = null
 ) {
 
     const idToken =
@@ -3742,13 +3743,55 @@ async function callAxonBackend(
 
                     modelPreference: axonCodingModelPreference,
 
-                    thinkingMode: axonThinkingModePreference
+                    thinkingMode: axonThinkingModePreference,
+                    stream: typeof onToken === "function"
                 })
             }
         );
 
+    const contentType = response.headers.get("content-type") || "";
+    if (typeof onToken === "function" && contentType.includes("text/event-stream") && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let pending = "";
+        let answer = "";
+        let credits = null;
+        const handleEvent = rawBlock => {
+            const dataLines = rawBlock.split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim());
+            if (!dataLines.length) return;
+            let event;
+            try { event = JSON.parse(dataLines.join("\n")); } catch { return; }
+            if (event.error) throw new Error(String(event.error));
+            if (typeof event.replace === "string") {
+                answer = event.replace;
+                onToken({ replace: true, text: answer });
+            } else if (typeof event.token === "string" && event.token) {
+                answer += event.token;
+                onToken(event.token, { replace: false });
+            }
+            if (event.credits) credits = event.credits;
+        };
+        try {
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                pending += decoder.decode(value, { stream: true });
+                const blocks = pending.split(/\r?\n\r?\n/);
+                pending = blocks.pop() || "";
+                for (const block of blocks) handleEvent(block);
+            }
+            pending += decoder.decode();
+            if (pending.trim()) handleEvent(pending);
+        } finally {
+            reader.releaseLock();
+        }
+        if (!response.ok) throw new Error("Backend request failed (HTTP " + response.status + ").");
+        if (!answer.trim()) throw new Error("Axon returned an empty streamed response.");
+        return { answer, credits };
+    }
+
     const data =
-        await response.json();
+        await response.json().catch(() => ({}));
 
     if (!response.ok) {
         const error = new Error(data.error || "Backend request failed.");
@@ -4520,7 +4563,8 @@ async function runAxonAgentLoop(
     user,
     systemPrompt,
     originalMessage,
-    isOwner
+    isOwner,
+    onToken = null
 ) {
 
     // Route explicit Google requests BEFORE the general model/Canva path.
@@ -4655,7 +4699,8 @@ DO NOT repeat a successful action.
                 user,
                 systemPrompt,
                 currentPrompt,
-                isOwner
+                isOwner,
+                round === 0 && !workModeEnabled ? onToken : null
             );
 
         latestCredits = data.credits || latestCredits;
@@ -5230,6 +5275,8 @@ async function sendMessage() {
     );
 
     workActionBusy = true;
+    let streamedBubble = null;
+    let streamedAnswer = "";
 
     try {
 
@@ -5257,7 +5304,24 @@ async function sendMessage() {
             }
             result = { answer: data.answer || "", credits: data.credits || null };
         } else {
-            result = await runAxonAgentLoop(user, systemPrompt, originalMessage, isOwner);
+            const streamTokens = !workModeEnabled ? (chunk => {
+                if (!streamedBubble) {
+                    removeThinkingBubble();
+                    streamedBubble = addMessage("AI", "");
+                    streamedBubble.setAttribute("aria-live", "polite");
+                }
+                const bubble = streamedBubble.querySelector(".bubble");
+                if (!bubble) return;
+                if (chunk && typeof chunk === "object" && chunk.replace) {
+                    streamedAnswer = String(chunk.text || "");
+                    bubble.textContent = streamedAnswer;
+                } else {
+                    streamedAnswer += String(chunk ?? "");
+                    bubble.textContent = streamedAnswer;
+                }
+                chat.scrollTop = chat.scrollHeight;
+            }) : null;
+            result = await runAxonAgentLoop(user, systemPrompt, originalMessage, isOwner, streamTokens);
 
             // Recovery path: execute an already-generated Google command if the
             // intent router missed it, rather than showing its raw marker.
@@ -5285,11 +5349,24 @@ async function sendMessage() {
                 result.answer
             );
 
-            addMessage(
-                "AI",
-                result.answer,
-                result.credits
-            );
+            if (streamedBubble) {
+                const bubble = streamedBubble.querySelector(".bubble");
+                if (bubble) {
+                    bubble.replaceChildren();
+                    renderMessageContent(bubble, result.answer);
+                    void renderLinkPreviews(bubble, result.answer);
+                }
+                if (result.credits && typeof result.credits === "object") {
+                    const creditLine = document.createElement("div");
+                    creditLine.className = "credit-status";
+                    creditLine.textContent = result.credits.limit == null
+                        ? `Credits used: ${Number(result.credits.used || 0).toLocaleString()} · Limit: Unlimited ♾️`
+                        : `Credits remaining: ${Number(result.credits.remaining || 0).toLocaleString()} / ${Number(result.credits.limit).toLocaleString()}`;
+                    streamedBubble.append(creditLine);
+                }
+            } else {
+                addMessage("AI", result.answer, result.credits);
+            }
         }
 
         if (
@@ -5310,6 +5387,8 @@ async function sendMessage() {
         );
 
         removeThinkingBubble();
+        streamedBubble?.remove();
+        streamedBubble = null;
 
         addMessage(
             "AI",
@@ -6072,6 +6151,8 @@ function addMessage(
 
     chat.scrollTop =
         chat.scrollHeight;
+
+    return wrapper;
 }
 
 function removeThinkingBubble() {
