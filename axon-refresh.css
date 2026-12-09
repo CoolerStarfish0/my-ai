@@ -858,3 +858,19 @@ body.axon-plugins-open { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   .message.ai .bubble.axon-thinking-bubble { animation: none !important; }
 }
+
+
+/* Sequential, softly fading Axon thinking letters */
+.message.ai .bubble.axon-thinking-bubble { animation: none !important; }
+.message.ai .bubble.axon-thinking-bubble .axon-thinking-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: axon-thinking-letter-in .26s ease-out forwards;
+}
+@keyframes axon-thinking-letter-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message.ai .bubble.axon-thinking-bubble .axon-thinking-letter { animation: none; opacity: 1; }
+}
