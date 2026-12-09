@@ -551,7 +551,8 @@ async function loadSavedChats() {
     } else {
         chatCloudLoadedUid = null;
     }
-    activeChatId = savedChats[0]?.id || null;
+    // Always open a fresh chat on app launch; previous chats remain in history.
+    activeChatId = null;
     renderSavedChats();
 }
 function persistSavedChats() {
@@ -635,9 +636,27 @@ function startNewSavedChat() {
     activeChatId = null;
     conversationHistory.length = 0;
     clearChat();
+    showNewChatGreeting(auth.currentUser);
     renderSavedChats(); closeChatSidebar();
     messageInput?.focus();
 }
+
+function showNewChatGreeting(user = auth.currentUser) {
+    const fullName = String(user?.displayName || "").trim();
+    const firstName = fullName ? fullName.split(/\\s+/)[0] : "there";
+    const greeting = addMessage("AI", "");
+    const bubble = greeting?.querySelector(".bubble");
+    if (!bubble) return;
+    const message = `Hey ${firstName}, what are we working on today?`;
+    let index = 0;
+    const typeNext = () => {
+        index = Math.min(index + 1, message.length);
+        bubble.textContent = message.slice(0, index);
+        if (index < message.length) greeting._axonGreetingTimer = setTimeout(typeNext, 32);
+    };
+    typeNext();
+}
+
 function buildConversationTitle(messages = []) {
     const stopWords = new Set("about after again all also an and any are as at be because been before being between both but by can could did do does doing down each for from further get got had has have having he her here hers him his how i if in into is it its just like may me might more most my new no not of off on once only or other our out over own same she should so some such than that the their them then there these they this those through to too up us very was we were what when where which while who why will with would you your axon".split(" "));
     const text = messages
@@ -1984,57 +2003,7 @@ onAuthStateChanged(
                 "hidden"
             );
 
-            if (user.isAnonymous) {
-
-                userName.textContent =
-                    `Guest Mode 👤 · ${getCurrentRank(user).name}`;
-
-                logoutButton.textContent =
-                    "Exit Guest Mode";
-
-            } else {
-
-                userName.textContent =
-                    `Logged in as ${user.displayName || user.email} · ${getCurrentRank(user).name}`;
-
-                logoutButton.textContent =
-                    "Log out";
-            }
-
-            conversationHistory.length =
-                0;
-
-            clearChat();
-            if (activeChatId) { openSavedChat(activeChatId); return; }
-
-            const rank =
-                getCurrentRank(user);
-
-            playRankAnimation(
-                rank.name
-            );
-
-            if (user.isAnonymous) {
-
-                addMessage(
-                    "AI",
-                    "Welcome to Axon! 👋\n\n" +
-                    "You're using Guest Mode, so you can chat without a Google account.\n\n" +
-                    "I'll remember things you tell me during your guest session."
-                );
-
-            } else {
-
-                addMessage(
-                    "AI",
-                    `Welcome ${
-                        user.displayName ||
-                        "there"
-                    }! 🧠\n\n` +
-                    "I'm Axon, your personal AI assistant.\n\n" +
-                    "Just talk naturally. If you tell me something about yourself, I can learn and remember it."
-                );
-            }
+            showNewChatGreeting(user);
 
         } else {
 
@@ -2059,11 +2028,7 @@ onAuthStateChanged(
 
             clearChat();
 
-            addMessage(
-                "AI",
-                "Welcome to Axon! 🧠\n\n" +
-                "Sign in with Google for long-term memory, or continue as a guest to start chatting without an account."
-            );
+            showNewChatGreeting(null);
         }
     }
 );
