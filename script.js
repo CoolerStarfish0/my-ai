@@ -1056,7 +1056,8 @@ async function sendSharedChatMessage(originalMessage, attachments = []) {
         const latestRoom = await sharedChatRequest("messages", "GET", { chatId: activeSharedChatId });
         activeSharedChat = latestRoom.chat;
         renderSharedMessages(latestRoom.messages);
-        addMessage("AI", "Thinking... 🧠");
+        const sharedThinking = addMessage("AI", "Thinking");
+        sharedThinking.querySelector(".bubble")?.classList.add("axon-thinking-bubble");
         const idToken = await user.getIdToken();
         const response = await fetch(BACKEND_URL + "/api/chat", {
             method: "POST",
@@ -5318,10 +5319,8 @@ async function sendMessage() {
     // THINKING
     // ======================================
 
-    addMessage(
-        "AI",
-        "Thinking... 🧠"
-    );
+    const thinkingMessage = addMessage("AI", "Thinking");
+    thinkingMessage.querySelector(".bubble")?.classList.add("axon-thinking-bubble");
 
     workActionBusy = true;
     let streamedBubble = null;
@@ -6217,7 +6216,7 @@ function removeThinkingBubble() {
     if (
         lastBubble &&
         lastBubble.textContent ===
-            "Thinking... 🧠"
+            "Thinking"
     ) {
 
         lastBubble
