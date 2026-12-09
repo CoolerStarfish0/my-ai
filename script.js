@@ -5174,6 +5174,12 @@ async function sendMessage() {
     if (!originalMessage && !attachments.length) return;
     trackFeature("chat");
 
+    // The personalised starter greeting is only for an empty chat; remove it on the first send.
+    document.querySelectorAll("#chat .welcome-greeting").forEach(greeting => {
+        if (greeting._axonGreetingTimer) clearTimeout(greeting._axonGreetingTimer);
+        greeting.remove();
+    });
+
     messageInput.value = "";
     pendingImageAttachments = [];
     renderPendingImageAttachments();
