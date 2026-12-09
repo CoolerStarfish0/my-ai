@@ -694,10 +694,49 @@ document.getElementById("chatSidebarBackdrop")?.addEventListener("click", closeC
 document.getElementById("chatNewButton")?.addEventListener("click", startNewSavedChat);
 const sidebarPluginsButton = document.getElementById("sidebarPluginsButton");
 const sidebarPluginsDetails = document.getElementById("sidebarPluginsDetails");
+let axonPluginsWorkspace = null;
+let axonPluginsContentPlaceholder = null;
+function closeAxonPluginsWorkspace() {
+    if (!axonPluginsWorkspace || !sidebarPluginsDetails) return;
+    const content = axonPluginsWorkspace.querySelector(".sidebar-modes-content");
+    if (content && axonPluginsContentPlaceholder?.parentNode) {
+        axonPluginsContentPlaceholder.parentNode.insertBefore(content, axonPluginsContentPlaceholder.nextSibling);
+        axonPluginsContentPlaceholder.remove();
+    }
+    axonPluginsContentPlaceholder = null;
+    axonPluginsWorkspace.remove();
+    axonPluginsWorkspace = null;
+    sidebarPluginsDetails.open = false;
+    sidebarPluginsButton?.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("axon-plugins-open");
+}
+function openAxonPluginsWorkspace() {
+    if (!sidebarPluginsDetails || axonPluginsWorkspace) return;
+    const content = sidebarPluginsDetails.querySelector(".sidebar-modes-content");
+    if (!content) return;
+    axonPluginsContentPlaceholder = document.createComment("Axon plugins content position");
+    content.parentNode.insertBefore(axonPluginsContentPlaceholder, content);
+    axonPluginsWorkspace = document.createElement("section");
+    axonPluginsWorkspace.id = "axonPluginsWorkspace";
+    axonPluginsWorkspace.setAttribute("role", "dialog");
+    axonPluginsWorkspace.setAttribute("aria-modal", "true");
+    axonPluginsWorkspace.setAttribute("aria-label", "Plugins and connected apps");
+    axonPluginsWorkspace.innerHTML = '<header class="axon-plugins-workspace-header"><div><span class="axon-plugins-eyebrow">AXON WORKSPACE</span><h2>Plugins & connected apps</h2><p>Manage integrations and tools in one place.</p></div><button type="button" class="axon-plugins-close" aria-label="Close plugins">✕</button></header><div class="axon-plugins-workspace-body"></div>';
+    axonPluginsWorkspace.querySelector(".axon-plugins-workspace-body").append(content);
+    document.body.append(axonPluginsWorkspace);
+    axonPluginsWorkspace.querySelector(".axon-plugins-close").addEventListener("click", closeAxonPluginsWorkspace);
+    document.body.classList.add("axon-plugins-open");
+    sidebarPluginsDetails.open = true;
+    sidebarPluginsButton?.setAttribute("aria-expanded", "true");
+    closeChatSidebar();
+    axonPluginsWorkspace.querySelector(".axon-plugins-close").focus();
+}
 sidebarPluginsButton?.addEventListener("click", () => {
-    const expanded = !sidebarPluginsDetails?.open;
-    if (sidebarPluginsDetails) sidebarPluginsDetails.open = expanded;
-    sidebarPluginsButton.setAttribute("aria-expanded", String(expanded));
+    if (axonPluginsWorkspace) closeAxonPluginsWorkspace();
+    else openAxonPluginsWorkspace();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && axonPluginsWorkspace) closeAxonPluginsWorkspace();
 });
 document.getElementById("axonMakeImageButton")?.addEventListener("click", () => {
     const imageStudioButton = document.getElementById("axonImageStudioButton");
@@ -6449,7 +6488,7 @@ loadAxonWritingSamples();
     function safeColor(value, fallback) {
       return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
     }
-    let coordinateRange = 64;
+    let coordinateRange = 1000;
     function coord(value, max) {
       const number = Number(value);
       return Number.isFinite(number) ? Math.max(0, Math.min(max, number * max / coordinateRange)) : 0;
@@ -6462,15 +6501,17 @@ loadAxonWritingSamples();
         if (item && Array.isArray(item.points)) for (const point of item.points) if (Array.isArray(point)) values.push(Math.abs(Number(point[0]) || 0), Math.abs(Number(point[1]) || 0));
       }
       const maxCoordinate = Math.max(0, ...values);
-      const maxDimension = Math.max(width, height);
-      const sourceRange = maxCoordinate > maxDimension * 1.35 ? (maxCoordinate <= 110 ? 100 : maxCoordinate <= 1100 ? 1000 : maxCoordinate) : maxDimension;
-      coordinateRange = sourceRange;
+      // The image planner is explicitly instructed to use a 0–1000 grid.
+      // Accept older 0–100 responses too, but never scale a 1000-grid image by canvas size.
+      coordinateRange = maxCoordinate > 110 ? 1000 : 100;
       const palette = Array.isArray(spec.palette) ? spec.palette.slice(0, 16).map(color => safeColor(color, "#ffffff")) : [];
+      const shapes = Array.isArray(spec.shapes) ? spec.shapes.slice(0, 180) : [];
+      const supported = shapes.filter(shape => shape && ["rect", "ellipse", "circle", "line", "polygon"].includes(shape.type));
+      if (supported.length < 3) throw new Error("Axon returned too few valid drawing shapes. Please try again with a more specific description.");
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = safeColor(spec.background, palette[0] || "#171222");
       ctx.fillRect(0, 0, width, height);
-      const shapes = Array.isArray(spec.shapes) ? spec.shapes.slice(0, 180) : [];
-      for (const shape of shapes) {
+      for (const shape of supported) {
         if (!shape || typeof shape !== "object") continue;
         const color = safeColor(shape.color, palette[1] || "#ffffff");
         ctx.fillStyle = color; ctx.strokeStyle = color;
@@ -6480,6 +6521,9 @@ loadAxonWritingSamples();
         if (shape.type === "rect") ctx.fillRect(x, y, w, h);
         else if (shape.type === "ellipse") {
           ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, Math.max(.5, w / 2), Math.max(.5, h / 2), 0, 0, Math.PI * 2); ctx.fill();
+        } else if (shape.type === "circle") {
+          const radius = coord(shape.r ?? shape.radius ?? shape.w ?? shape.h, Math.max(width, height));
+          ctx.beginPath(); ctx.arc(x, y, Math.max(.5, radius), 0, Math.PI * 2); ctx.fill();
         } else if (shape.type === "line") {
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(coord(shape.x2, width), coord(shape.y2, height)); ctx.stroke();
         } else if (shape.type === "polygon" && Array.isArray(shape.points) && shape.points.length >= 3 && shape.points.length <= 24) {
@@ -6498,8 +6542,12 @@ loadAxonWritingSamples();
       source = source.split("\n").filter(line => !line.trim().startsWith(String.fromCharCode(96,96,96))).join("\n").trim();
       const first = source.indexOf("{"), last = source.lastIndexOf("}");
       if (first < 0 || last <= first) throw new Error("Axon returned no drawing instructions. Try a simpler prompt.");
-      const parsed = JSON.parse(source.slice(first, last + 1));
+      let parsed;
+      try { parsed = JSON.parse(source.slice(first, last + 1)); }
+      catch { throw new Error("Axon returned malformed drawing instructions. Please try again."); }
       if (!parsed || !Array.isArray(parsed.shapes)) throw new Error("Drawing instructions were incomplete. Please try again.");
+      const drawable = parsed.shapes.filter(shape => shape && ["rect", "ellipse", "circle", "line", "polygon"].includes(shape.type));
+      if (drawable.length < 3) throw new Error("Axon returned an empty or unsupported drawing. Try describing the main subject and background separately.");
       return parsed;
     }
 
@@ -6519,7 +6567,7 @@ loadAxonWritingSamples();
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
           body: JSON.stringify({
             prompt: "Create pixel art for this description: " + description + ". Canvas dimensions: " + dimensions[0] + " by " + dimensions[1] + " pixels.",
-            system: "You are Axon image composition planner, not a chatbot. Return ONLY one valid JSON object with background, palette and shapes. Shapes use rect, ellipse, circle, line or polygon. ALL x/y/w/h/x2/y2/points coordinates use a 0–1000 grid, origin top-left. Build a recognizable composition: background first, distant scenery second, one large connected main subject silhouette next, then foreground and subject details last. Main subject should occupy 45–70% of canvas height and be near centre unless prompt says otherwise. Use 12–35 purposeful shapes for simple subjects, 25–65 for detailed scenes, and 4–8 harmonious hex colours. Avoid random stripes, scattered marks, repeated decorative triangles and unrelated geometry. Do not create accidental suggestive, phallic, or ambiguous silhouettes. In particular, never place two matching detached circles/ovals side-by-side above a centred narrow vertical line or shaft; avoid that arrangement unless the user explicitly asks for that exact object. Do not use isolated circles as floating details. Eyes and facial features must be attached to, and clearly contained within, a recognizable head or character silhouette; do not let facial details accidentally read as unrelated objects. Every detail must visibly belong to the main subject, with clear spacing and intentional composition. Prefer a recognizable complete silhouette over decorative marks. Keep all points inside the 0–1000 grid. Details must visually belong to the subject. Use integer coordinates and valid #RRGGBB colours. Return JSON only: no markdown, commentary, code, SVG, HTML or URLs.",
+            system: "You are Axon image composition planner, not a chatbot. Return ONLY one valid JSON object with background, palette and shapes. Shapes use rect, ellipse, circle, line or polygon. Use rect/ellipse x,y,w,h; circle x,y,r; line x,y,x2,y2; polygon points as [x,y] pairs. ALL coordinates use a 0–1000 grid, origin top-left. Include at least 12 valid drawable shapes; never return an empty shapes array. Build a recognizable composition: background first, distant scenery second, one large connected main subject silhouette next, then foreground and subject details last. Main subject should occupy 45–70% of canvas height and be near centre unless prompt says otherwise. Use 12–35 purposeful shapes for simple subjects, 25–65 for detailed scenes, and 4–8 harmonious hex colours. Avoid random stripes, scattered marks, repeated decorative triangles and unrelated geometry. Do not create accidental suggestive, phallic, or ambiguous silhouettes. In particular, never place two matching detached circles/ovals side-by-side above a centred narrow vertical line or shaft; avoid that arrangement unless the user explicitly asks for that exact object. Do not use isolated circles as floating details. Eyes and facial features must be attached to, and clearly contained within, a recognizable head or character silhouette; do not let facial details accidentally read as unrelated objects. Every detail must visibly belong to the main subject, with clear spacing and intentional composition. Prefer a recognizable complete silhouette over decorative marks. Keep all points inside the 0–1000 grid. Details must visually belong to the subject. Use integer coordinates and valid #RRGGBB colours. Return JSON only: no markdown, commentary, code, SVG, HTML or URLs.",
             workMode: false, adminAction: null, targetUser: null
           })
         });
@@ -6529,7 +6577,11 @@ loadAxonWritingSamples();
           error.credits = data.credits || null; throw error;
         }
         drawArtwork(parseDrawingSpec(data.answer));
-        statusEl.textContent = "Image created. You can download it as a PNG.";
+        statusEl.textContent = "Image created and added to this chat. You can also download it as a PNG.";
+        const imageDataUrl = canvas.toDataURL("image/png");
+        addMessage("AI", "Here's the image I created for: " + description, data.credits || null, [
+          { name: "Axon generated image", dataUrl: imageDataUrl }
+        ]);
       } catch (error) {
         console.error("Axon Image Studio error:", error);
         statusEl.textContent = error.message || "Couldn't generate that image.";
