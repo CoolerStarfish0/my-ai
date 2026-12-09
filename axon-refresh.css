@@ -874,3 +874,25 @@ body.axon-plugins-open { overflow: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
   .message.ai .bubble.axon-thinking-bubble .axon-thinking-letter { animation: none; opacity: 1; }
 }
+
+
+/* A moving glossy highlight across the static Thinking label */
+.message.ai .bubble.axon-thinking-bubble { animation: none !important; }
+.message.ai .bubble.axon-thinking-bubble .axon-thinking-shimmer {
+  display: inline-block;
+  color: #fff;
+  background: linear-gradient(105deg, #fff 0%, #fff 34%, #aeb8c8 44%, #fff 52%, #fff 100%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: axon-thinking-shine 1.8s ease-in-out infinite;
+}
+@keyframes axon-thinking-shine {
+  0% { background-position: 100% 0; }
+  100% { background-position: -160% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message.ai .bubble.axon-thinking-bubble .axon-thinking-shimmer { animation: none; background: none; color: #fff; -webkit-text-fill-color: #fff; }
+}
