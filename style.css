@@ -79,6 +79,26 @@ body {
     overflow-x: hidden;
 }
 
+.axon-policy-links {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    padding: 8px 16px 22px;
+    color: var(--muted, #aab8cf);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.axon-policy-links a {
+    color: inherit;
+    text-underline-offset: 3px;
+}
+
+.axon-policy-links a:hover,
+.axon-policy-links a:focus-visible {
+    color: var(--text, #edf4ff);
+}
+
 
 /* =========================================================
    AMBIENT PURPLE LIGHT
