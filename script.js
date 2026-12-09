@@ -645,6 +645,7 @@ function showNewChatGreeting(user = auth.currentUser) {
     const fullName = String(user?.displayName || "").trim();
     const firstName = fullName ? fullName.split(/\s+/)[0] : "there";
     const greeting = addMessage("AI", "");
+    greeting?.classList.add("welcome-greeting");
     const bubble = greeting?.querySelector(".bubble");
     if (!bubble) return;
     const message = `Hey ${firstName}, what are we working on today?`;
