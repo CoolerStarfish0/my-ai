@@ -643,7 +643,7 @@ function startNewSavedChat() {
 
 function showNewChatGreeting(user = auth.currentUser) {
     const fullName = String(user?.displayName || "").trim();
-    const firstName = fullName ? fullName.split(/\\s+/)[0] : "there";
+    const firstName = fullName ? fullName.split(/\s+/)[0] : "there";
     const greeting = addMessage("AI", "");
     const bubble = greeting?.querySelector(".bubble");
     if (!bubble) return;
@@ -2003,6 +2003,17 @@ onAuthStateChanged(
                 "hidden"
             );
 
+            if (user.isAnonymous) {
+                userName.textContent = `Guest Mode 👤 · ${getCurrentRank(user).name}`;
+                logoutButton.textContent = "Exit Guest Mode";
+            } else {
+                userName.textContent = `Logged in as ${user.displayName || user.email} · ${getCurrentRank(user).name}`;
+                logoutButton.textContent = "Log out";
+            }
+
+            conversationHistory.length = 0;
+            clearChat();
+            playRankAnimation(getCurrentRank(user).name);
             showNewChatGreeting(user);
 
         } else {
