@@ -6598,7 +6598,7 @@ try {
 } catch {}
 function updateAxonModelStatus() {
     if (!axonModelStatus) return;
-    const modelLabel = axonCodingModelSelect?.selectedOptions?.[0]?.textContent?.trim() || "Everyday Chat & School";
+    const modelLabel = axonCodingModelSelect?.selectedOptions?.[0]?.textContent?.trim() || "qwen 3: 8b";
     const thinkingLabel = axonThinkingModeSelect?.selectedOptions?.[0]?.textContent?.trim() || "Medium";
     axonModelStatus.textContent = "Local Ollama · " + modelLabel + " · " + thinkingLabel + " thinking guidance. Uses available GPU VRAM and system RAM.";
 }
