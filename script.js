@@ -1056,8 +1056,7 @@ async function sendSharedChatMessage(originalMessage, attachments = []) {
         const latestRoom = await sharedChatRequest("messages", "GET", { chatId: activeSharedChatId });
         activeSharedChat = latestRoom.chat;
         renderSharedMessages(latestRoom.messages);
-        const sharedThinking = addMessage("AI", "Thinking");
-        sharedThinking.querySelector(".bubble")?.classList.add("axon-thinking-bubble");
+        startAxonThinkingAnimation(addMessage("AI", "Th"));
         const idToken = await user.getIdToken();
         const response = await fetch(BACKEND_URL + "/api/chat", {
             method: "POST",
@@ -5319,8 +5318,7 @@ async function sendMessage() {
     // THINKING
     // ======================================
 
-    const thinkingMessage = addMessage("AI", "Thinking");
-    thinkingMessage.querySelector(".bubble")?.classList.add("axon-thinking-bubble");
+    startAxonThinkingAnimation(addMessage("AI", "Th"));
 
     workActionBusy = true;
     let streamedBubble = null;
@@ -6203,25 +6201,40 @@ function addMessage(
     return wrapper;
 }
 
+function startAxonThinkingAnimation(messageWrapper) {
+    const bubble = messageWrapper?.querySelector(".bubble");
+    if (!bubble) return;
+    bubble.classList.add("axon-thinking-bubble");
+    let count = 2;
+    const word = "Thinking";
+    const draw = () => {
+        bubble.replaceChildren();
+        for (const character of word.slice(0, count)) {
+            const letter = document.createElement("span");
+            letter.className = count > 2 && bubble.childElementCount >= 2 ? "axon-thinking-letter" : "";
+            letter.textContent = character;
+            bubble.appendChild(letter);
+        }
+    };
+    draw();
+    const step = () => {
+        const delay = count >= word.length ? 900 : 320;
+        messageWrapper._axonThinkingTimer = setTimeout(() => {
+            count = count >= word.length ? 2 : count + 1;
+            draw();
+            step();
+        }, delay);
+    };
+    step();
+}
+
 function removeThinkingBubble() {
-
-    const bubbles =
-        chat.querySelectorAll(
-            ".message.ai .bubble"
-        );
-
-    const lastBubble =
-        bubbles[bubbles.length - 1];
-
-    if (
-        lastBubble &&
-        lastBubble.textContent ===
-            "Thinking"
-    ) {
-
-        lastBubble
-            .closest(".message")
-            .remove();
+    const bubbles = chat.querySelectorAll(".message.ai .bubble.axon-thinking-bubble");
+    const lastBubble = bubbles[bubbles.length - 1];
+    if (lastBubble) {
+        const wrapper = lastBubble.closest(".message");
+        if (wrapper?._axonThinkingTimer) clearTimeout(wrapper._axonThinkingTimer);
+        wrapper?.remove();
     }
 }
 
