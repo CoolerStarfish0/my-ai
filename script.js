@@ -4482,7 +4482,7 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
                 (!lastGoogleToolResult || ["drive_search", "google_read_doc"].includes(lastGoogleToolResult.action))) {
                 forcedContinuationRetries++;
                 const recoveryInstruction = !lastGoogleToolResult
-                    ? "You have not used a Google tool yet. Do not give a capability disclaimer. Start by emitting exactly one [[AXON_GOOGLE_ACTION]] block with { \"action\": \"drive_search\", \"query\": \"Design\" } if the requested document is called Design; otherwise use the most distinctive document title/keywords from the user's request. Do not invent search results."
+                    ? "You have not used a Google tool yet. Do not give a capability disclaimer. Start by emitting exactly one [[AXON_GOOGLE_ACTION]] block with " + JSON.stringify({ action: "drive_search", query: driveSearchQuery }) + ". Do not invent search results."
                     : lastGoogleToolResult.action === "drive_search"
                         ? "You have ONLY searched Drive; the task is NOT complete. Pick the best matching editable document from the returned files and emit exactly one [[AXON_GOOGLE_ACTION]] block using google_read_doc with that file's exact id. Do not summarize search results to the user."
                         : "You have read the document; the task is NOT complete. Inspect the actual text. If the unfinished portion is clear, draft only the missing continuation and emit exactly one [[AXON_GOOGLE_ACTION]] block using google_append_doc with the exact documentId from the result. If it is genuinely unclear what remains unfinished, ask one focused question instead of guessing.";
