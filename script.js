@@ -4421,12 +4421,15 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
     let latestCredits = null;
     let lastGoogleToolResult = null;
     let forcedContinuationRetries = 0;
+    const namedDocumentMatch = originalMessage.match(/(?:google\s*)?docs?\s+(?:called|named|titled)\s+["“]?(.+?)["”]?(?=\s+(?:on|in)\s+(?:my\s+)?drive\b|[,.!?;]|$)/i);
+    const requestedDocumentTitle = namedDocumentMatch?.[1]?.trim().replace(/["“”]/g, "") || "";
     const isDocumentContinuation = /\b(open|go on|go to|finish|complete|continue|resume|pick up|edit|update|fill|answer|revise|work on)\b/i.test(originalMessage) &&
         /\b(google\s*(?:docs?|documents?)|document)\b/i.test(originalMessage) &&
-        /\b(question|questions|answer|answers|unanswered|blank|incomplete|same document|existing document|design)\b/i.test(originalMessage);
+        (Boolean(requestedDocumentTitle) || /\b(question|questions|answer|answers|unanswered|blank|incomplete|same document|existing document)\b/i.test(originalMessage));
+    const driveSearchQuery = requestedDocumentTitle || "document";
     if (isDocumentContinuation) {
-        // Always begin an explicit existing-document task with a real Drive search.
-        initialAnswer = '[[AXON_GOOGLE_ACTION]]{"action":"drive_search","query":"Design"}[[/AXON_GOOGLE_ACTION]]';
+        // Search for the actual title supplied by the user; never substitute a stale hard-coded example.
+        initialAnswer = '[[AXON_GOOGLE_ACTION]]' + JSON.stringify({ action: "drive_search", query: driveSearchQuery }) + '[[/AXON_GOOGLE_ACTION]]';
     }
     const isClassroomPendingRequest = /\b(classrooms?|class\s*work|assignments?|submissions?|homework|coursework)\b/i.test(originalMessage) &&
         /\b(check|find|show|list|what|which|left|remaining|pending|missing|overdue|not\s+turned\s+in|haven't|have\s+not|need\s+to\s+do|need\s+to\s+submit|still\s+to\s+do)\b/i.test(originalMessage);
@@ -4447,7 +4450,7 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
             "FOLLOW-UP GOOGLE FORM EDITS: If the user asks to add or change questions and recent conversation identifies an existing Google Form, extract and reuse that formId from the conversation's edit/view URL. Use google_add_form_questions to add all requested questions to that existing form in one batch. Do not create a second form and do not merely give manual instructions. If the form ID is not visible in recent context, search Drive for the form title before asking the user to provide it. After the write, report completion only if the tool's verified field is true; include the existing form's edit and responder links from the actual result.",
             "GOOGLE DOC FORMATTING: For google_create_doc and google_append_doc, use **bold** around text that should be bold and #, ##, or ### at the start of lines for document headings inside the JSON action.text. The Google Docs integration converts these markers into native formatting and removes the markers, so they must never appear literally in the finished document. Use normal paragraphs and clean headings; do not use asterisks as decorative bullets.",
             "DOCUMENT QUALITY RULES: For google_create_doc, write the actual finished document in action.text before calling the tool. Never use templates, fill-in-the-blank text, bracketed placeholders such as [year], [insert core focus], [Service 1], or generic filler. For a broad request to write about a company, produce a polished, informative overview with real, established facts, usually at least 250 words unless the user requests a short version. Include useful sections such as overview, history/background, products and brands, business/market, and conclusion when relevant. Do not invent exact figures, dates, contacts, or claims you are unsure about; phrase uncertainty honestly. If content is incomplete, regenerate it before creating any file. After creation, only claim success if the backend returns verified: true; if false, explain the warning and repair the existing document rather than creating a duplicate.",
-            "DOCUMENT CONTINUATION WORKFLOW (mandatory): When the user asks to open, finish, complete, continue, or pick up an existing Google Doc, do not stop after drive_search and do not merely return links. First use drive_search to identify the best matching document; then call google_read_doc with the exact documentId from the search result. Read the entire available document text, including every question and every completed answer. Use completed answers as the writing-style reference. Identify every unanswered, blank, or incomplete question throughout the document (not just the final section). Draft a clear answer for each one using the same voice, sentence length, vocabulary, formatting, and school-appropriate level. Preserve every existing answer and question. Add the missing answers to this same document, clearly pairing each answer with its original question/number; do not create a new document or use Canva. Before changing the document, use google_append_doc with that documentId and the drafted continuation; the normal confirmation dialog must remain enabled. After the write, report completion only if the action succeeded, and include the actual edit URL. If the document text does not make clear what remains unfinished, ask the user a focused question instead of guessing. Never treat a drive_search result as task completion.",
+            "DOCUMENT CONTINUATION WORKFLOW (mandatory): When the user asks to open, finish, complete, continue, or pick up an existing Google Doc, search Drive using the exact document title or distinctive keywords from the user's message; never substitute a hard-coded sample title. Then call google_read_doc with the exact documentId returned by Drive. Read the full available text and inspect every section for blanks, unanswered prompts, and incomplete responses. Preserve existing content and edit the same document only. For ordinary factual or analytical questions, use relevant source material and assignment instructions. For personal reflections, first-person opinions, feelings, preferences, or lived experiences, NEVER invent what the student thinks or experienced: ask focused questions for the missing personal details, then continue once answered. If assignment instructions are needed, find the relevant course by its actual name/section (for example, 7B English), inspect its coursework, and use only matching assignment instructions; do not dump unrelated courses. Once enough information is available, draft only the missing content in the student's demonstrated writing style and school-appropriate level, then use google_append_doc or a precise google_replace_doc_text action on the same document. Keep the normal confirmation dialog enabled. Verify the action result before claiming completion and include the actual edit URL. Never treat a Drive search or Classroom summary as task completion.",
             "For class roster tasks, list courses first, use actual course name and section to identify the intended class, then retrieve that roster. If more than one course plausibly matches, ask the user which one. Select names only from actual roster results. Do not expose roster details unrelated to the task.",
             "Ask for confirmation before every write. Gmail tool only creates a draft and never sends it. For user requests to add multiple questions to an existing Google Form, use the batch google_add_form_questions action so all requested questions are added in one confirmed operation. Google Sites editing is not supported by this API; when local computer access is enabled, let the computer-control agent handle a Sites task instead. Otherwise, explain that the user can enable local computer access to let Axon attempt the browser workflow.",
             "Use one tool call per round, incorporate the actual result, and do not repeat a successful action. If a tool fails, explain the actual error.",
@@ -4465,7 +4468,7 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
         // failures block the first read-only step.
         if (!parsed && isDocumentContinuation && round === 0 && !lastGoogleToolResult) {
             parsed = {
-                action: { action: "drive_search", query: "Design" },
+                action: { action: "drive_search", query: driveSearchQuery },
                 visibleText: ""
             };
         }
@@ -4506,13 +4509,17 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
             const files = Array.isArray(lastGoogleToolResult.files) ? lastGoogleToolResult.files : [];
             const docs = files.filter(file => file && typeof file.id === "string" &&
                 (file.type === "application/vnd.google-apps.document" || !file.type));
-            const exact = docs.find(file => String(file.name || "").trim().toLowerCase() === "design");
-            const candidate = exact || docs.find(file => /design/i.test(String(file.name || "")));
+            const normalizedTarget = String(requestedDocumentTitle || driveSearchQuery || "").trim().toLowerCase();
+            const exact = normalizedTarget ? docs.find(file => String(file.name || "").trim().toLowerCase() === normalizedTarget) : null;
+            const candidate = exact || (normalizedTarget
+                ? docs.find(file => String(file.name || "").trim().toLowerCase().includes(normalizedTarget) ||
+                    normalizedTarget.includes(String(file.name || "").trim().toLowerCase()))
+                : docs[0]);
             if (!candidate) {
                 return {
                     answer: files.length
-                        ? "I found files in Drive, but none was clearly the Google Doc named “Design”. I haven't changed anything. Please check the document title in Drive."
-                        : "I searched Google Drive but couldn't find a Google Doc named “Design”. I haven't changed anything.",
+                        ? "I found files in Drive, but none was clearly the Google Doc named “the requested document”. I haven't changed anything. Please check the document title in Drive."
+                        : "I searched Google Drive but couldn't find a Google Doc named “the requested document”. I haven't changed anything.",
                     credits: latestCredits,
                     actionPerformed: true
                 };
