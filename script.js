@@ -83,6 +83,7 @@ const RANKS = {
     VISITOR: { name: "VISITOR", description: "New or guest visitor" }
 };
 let currentRankName = "VISITOR";
+const hasOwnerPanelAccess = (user = auth.currentUser) => Boolean(user && !user.isAnonymous && (user.uid === OWNER_UID || currentRankName === "ADMIN"));
 
 // Location context uses approximate IP-based location only; browser GPS is disabled.
 let approximateLocation = null;
@@ -794,7 +795,7 @@ async function showOwnerVisitorChats(visitorId, label) {
     list.replaceChildren();
     try {
         const user = auth.currentUser;
-        if (!user || user.isAnonymous || user.uid !== OWNER_UID) return;
+        if (!hasOwnerPanelAccess(user)) return;
         const token = await user.getIdToken();
         const response = await fetch(BACKEND_URL + "/api/visitors?mode=chats&visitorId=" + encodeURIComponent(visitorId), { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
         const data = await response.json();
@@ -1323,7 +1324,7 @@ async function loadOwnerVisitorLogs() {
     const list = document.getElementById("ownerVisitorList");
     const status = document.getElementById("ownerVisitorStatus");
     const user = auth.currentUser;
-    if (!list || !status || !user || user.isAnonymous || user.uid !== OWNER_UID) return;
+    if (!list || !status || !hasOwnerPanelAccess(user)) return;
 
     status.textContent = "Loading visitor records…";
     list.replaceChildren();
@@ -1520,7 +1521,7 @@ const ownerTunnelRefreshButton = document.getElementById("ownerTunnelRefresh");
 
 async function loadOwnerTunnelConfig() {
     const user = auth.currentUser;
-    if (!ownerTunnelStatus || !user || user.isAnonymous || user.uid !== OWNER_UID) return;
+    if (!ownerTunnelStatus || !hasOwnerPanelAccess(user)) return;
     ownerTunnelStatus.textContent = "Loading saved tunnel URL…";
     try {
         const token = await user.getIdToken();
@@ -1542,7 +1543,7 @@ async function loadOwnerTunnelConfig() {
 
 async function saveOwnerTunnelConfig() {
     const user = auth.currentUser;
-    if (!ownerTunnelStatus || !user || user.isAnonymous || user.uid !== OWNER_UID) return;
+    if (!ownerTunnelStatus || !hasOwnerPanelAccess(user)) return;
     const url = String(ownerTunnelUrlInput?.value || "").trim();
     if (!url) {
         ownerTunnelStatus.textContent = "Paste the current Cloudflare Quick Tunnel URL first.";
@@ -1582,7 +1583,7 @@ function closeOwnerAnalyticsPanel() {
 
 ownerAnalyticsButton?.addEventListener("click", async () => {
     const user = auth.currentUser;
-    if (!user || user.isAnonymous || user.uid !== OWNER_UID) return;
+    if (!hasOwnerPanelAccess(user)) return;
     ownerAnalyticsPanel?.classList.add("owner-analytics-loading");
     ownerAnalyticsPanel?.classList.remove("hidden");
     ownerAnalyticsBackdrop?.classList.remove("hidden");
@@ -1602,7 +1603,7 @@ document.getElementById("featureAnalyticsRefresh")?.addEventListener("click", ()
 async function loadOwnerRankUsers() {
     if (!ownerRankList || !ownerRankStatus) return;
     const owner = auth.currentUser;
-    if (!owner || owner.isAnonymous || owner.uid !== OWNER_UID) return;
+    if (!hasOwnerPanelAccess(owner)) return;
     ownerRankStatus.textContent = "Loading registered accounts…";
     ownerRankList.replaceChildren();
     try {
@@ -1698,7 +1699,7 @@ function renderOwnerRankUsers() {
             save.textContent = "Saving…";
             try {
                 const currentUser = auth.currentUser;
-                if (!currentUser || currentUser.uid !== OWNER_UID || currentUser.isAnonymous) throw new Error("Owner access required.");
+                if (!hasOwnerPanelAccess(currentUser)) throw new Error("Owner access required.");
                 const token = await currentUser.getIdToken();
                 const response = await fetch(`${BACKEND_URL}/api/visitors?mode=ranks`, {
                     method: "POST",
@@ -1755,7 +1756,7 @@ function renderOwnerRankUsers() {
             saveCredits.textContent = "Saving…";
             try {
                 const currentUser = auth.currentUser;
-                if (!currentUser || currentUser.uid !== OWNER_UID || currentUser.isAnonymous) throw new Error("Owner access required.");
+                if (!hasOwnerPanelAccess(currentUser)) throw new Error("Owner access required.");
                 let creditLimitMode = "default";
                 let creditLimit;
                 if (unlimitedInput.checked) {
@@ -1980,7 +1981,7 @@ onAuthStateChanged(
         if (ownerAnalyticsButton) {
             ownerAnalyticsButton.classList.toggle(
                 "hidden",
-                !(user && !user.isAnonymous && user.uid === OWNER_UID)
+                !hasOwnerPanelAccess(user)
             );
         }
 
@@ -3857,7 +3858,7 @@ function extractAxonGithubAction(text) {
 }
 
 async function executeAxonGithubTool(user, action, isOwner) {
-    if (!isOwner || !user || user.isAnonymous || user.uid !== OWNER_UID) {
+    if (!isOwner || !hasOwnerPanelAccess(user)) {
         throw new Error("Owner access is required for GitHub tools.");
     }
     const repo = String(action.repo || "CoolerStarfish0/my-ai");
