@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="games.css">
     <link rel="stylesheet" href="video-studio.css?v=axon-video-studio-2">
     <link rel="stylesheet" href="axon-refresh.css?v=20261209-image-tray-composer-fix-1">
-    <script type="module" src="script.js?v=20261209-qwen3-4b-option-1"></script>
+    <script type="module" src="script.js?v=20261210-model-selector-cleanup-1"></script>
     <script type="module" src="games.js?v=market-day-2"></script>
 </head>
 <body>
@@ -517,28 +517,27 @@
                 </div>
                 <div class="axon-model-controls">
                     <label class="axon-model-field"><span>AI model</span>
-                        <select id="axonCodingModel" aria-label="Coding model">
-                            <option value="everyday">qwen 3: 8b</option>
-                            <option value="qwen3-4b">qwen 3: 4b · Fast</option>
-                            <optgroup label="Qwen4 · Local">
-                                <option value="qwen4-smart">Qwen4 Smart · Higher reasoning</option>
-                                <option value="qwen4-fast">Qwen4 Fast · Quick replies</option>
+                        <select id="axonCodingModel" aria-label="AI model">
+                            <option value="everyday" selected>Qwen 3 8B</option>
+                            <option value="qwen3-4b">Qwen 3 4B</option>
+                            <optgroup label="Qwen4">
+                                <option value="qwen4-smart">Qwen4 Smart 35B</option>
+                                <option value="qwen4-fast">Qwen4 Fast</option>
                             </optgroup>
-                            <optgroup label="Coding specialists">
-                                <option value="deepseek-coder-v2">DeepSeek Coder V2 16B · Local</option>
+                            <optgroup label="Coding models">
+                                <option value="deepseek-coder-v2">DeepSeek Coder V2 16B</option>
                                 <option value="codestral">Codestral 22B</option>
                                 <option value="starcoder2">StarCoder2 15B</option>
                                 <option value="devstral">Devstral 24B</option>
                                 <option value="granite-code">Granite Code 8B</option>
                                 <option value="codegemma">CodeGemma 7B</option>
                             </optgroup>
-                            <optgroup label="General models for coding">
+                            <optgroup label="General models">
                                 <option value="gemma">Gemma 7B</option>
                                 <option value="mistral">Mistral 7B</option>
                                 <option value="llama">Llama 3.1 8B</option>
                                 <option value="deepseek-r1">DeepSeek R1 8B</option>
                             </optgroup>
-                            <option value="default" selected>Axon default · DeepSeek Coder V2 16B</option>
                         </select>
                     </label>
                     <label class="axon-model-field"><span>Thinking mode</span>
