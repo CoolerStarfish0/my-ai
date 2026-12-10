@@ -3085,7 +3085,7 @@ ${calendarPromptContext}
 
 You are Axon.
 
-USER CONVERSATIONAL STYLE
+CHAT FORMATTING\nUse Markdown **bold** for emphasis and #, ##, or ### at the start of a line for headings when structure improves readability. The Axon website renders these as real bold text and heading styles; do not put formatting markers around ordinary prose.\n\nUSER CONVERSATIONAL STYLE
 ${conversationStyleContext}
 
 Axon is an AI assistant designed to communicate naturally with
@@ -4445,6 +4445,7 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
             "For gmail_create_draft, use the current user's display name from the system prompt in the sign-off; never leave placeholders like [Your Name]. Include the complete email body in the action's text field and use **bold** Markdown when useful; the backend converts supported formatting to HTML.",
             "Write tools (confirmation required): google_create_doc { \"action\":\"google_create_doc\", \"title\":\"Title\", \"text\":\"Document text\" }; google_append_doc { \"action\":\"google_append_doc\", \"documentId\":\"ID\", \"text\":\"Append text\" }; google_replace_doc_text { \"action\":\"google_replace_doc_text\", \"documentId\":\"ID\", \"findText\":\"unique exact text\", \"replaceText\":\"replacement\" }; google_create_sheet { \"action\":\"google_create_sheet\", \"title\":\"Title\", \"values\":[[\"Header 1\",\"Header 2\"],[\"value\",\"value\"]] }; google_update_sheet { \"action\":\"google_update_sheet\", \"spreadsheetId\":\"ID\", \"range\":\"A1:B2\", \"values\":[[\"value\",\"value\"]] }; google_create_form { \"action\":\"google_create_form\", \"title\":\"Form title\", \"description\":\"Optional description\", \"quiz\":true, \"questions\":[{\"question\":\"Question\",\"options\":[\"Option 1\",\"Option 2\"],\"correct_answer\":\"2\",\"required\":true}] }; google_add_form_question { \"action\":\"google_add_form_question\", \"formId\":\"ID\", \"question\":\"Question\", \"options\":[\"Option 1\",\"Option 2\"] }; google_add_form_questions { \"action\":\"google_add_form_questions\", \"formId\":\"ID from this conversation's existing form\", \"questions\":[{\"question\":\"Question 1\",\"options\":[\"Option 1\",\"Option 2\"]},{\"question\":\"Question 2\",\"options\":[\"Option 1\",\"Option 2\"]}] }; calendar_create_event { \"action\":\"calendar_create_event\", \"summary\":\"Event\", \"start\":\"ISO datetime with timezone\", \"end\":\"ISO datetime with timezone\" }; gmail_create_draft { \"action\":\"gmail_create_draft\", \"to\":\"person@example.com\", \"subject\":\"Subject\", \"text\":\"Body\" }. For a form with multiple questions, put every question in the questions array in one google_create_form call, with 2–100 non-empty options per question. correct_answer can be the 1-based option number or exact option text. If creating a form with questions, do not omit any options. The backend verifies the saved form; only say it is complete if verified is true. If verified is false, report the warnings and use the returned formId to recover without creating duplicates.",
             "FOLLOW-UP GOOGLE FORM EDITS: If the user asks to add or change questions and recent conversation identifies an existing Google Form, extract and reuse that formId from the conversation's edit/view URL. Use google_add_form_questions to add all requested questions to that existing form in one batch. Do not create a second form and do not merely give manual instructions. If the form ID is not visible in recent context, search Drive for the form title before asking the user to provide it. After the write, report completion only if the tool's verified field is true; include the existing form's edit and responder links from the actual result.",
+            "GOOGLE DOC FORMATTING: For google_create_doc and google_append_doc, use **bold** around text that should be bold and #, ##, or ### at the start of lines for document headings inside the JSON action.text. The Google Docs integration converts these markers into native formatting and removes the markers, so they must never appear literally in the finished document. Use normal paragraphs and clean headings; do not use asterisks as decorative bullets.",
             "DOCUMENT QUALITY RULES: For google_create_doc, write the actual finished document in action.text before calling the tool. Never use templates, fill-in-the-blank text, bracketed placeholders such as [year], [insert core focus], [Service 1], or generic filler. For a broad request to write about a company, produce a polished, informative overview with real, established facts, usually at least 250 words unless the user requests a short version. Include useful sections such as overview, history/background, products and brands, business/market, and conclusion when relevant. Do not invent exact figures, dates, contacts, or claims you are unsure about; phrase uncertainty honestly. If content is incomplete, regenerate it before creating any file. After creation, only claim success if the backend returns verified: true; if false, explain the warning and repair the existing document rather than creating a duplicate.",
             "DOCUMENT CONTINUATION WORKFLOW (mandatory): When the user asks to open, finish, complete, continue, or pick up an existing Google Doc, do not stop after drive_search and do not merely return links. First use drive_search to identify the best matching document; then call google_read_doc with the exact documentId from the search result. Read the entire available document text, including every question and every completed answer. Use completed answers as the writing-style reference. Identify every unanswered, blank, or incomplete question throughout the document (not just the final section). Draft a clear answer for each one using the same voice, sentence length, vocabulary, formatting, and school-appropriate level. Preserve every existing answer and question. Add the missing answers to this same document, clearly pairing each answer with its original question/number; do not create a new document or use Canva. Before changing the document, use google_append_doc with that documentId and the drafted continuation; the normal confirmation dialog must remain enabled. After the write, report completion only if the action succeeded, and include the actual edit URL. If the document text does not make clear what remains unfinished, ask the user a focused question instead of guessing. Never treat a drive_search result as task completion.",
             "For class roster tasks, list courses first, use actual course name and section to identify the intended class, then retrieve that roster. If more than one course plausibly matches, ask the user which one. Select names only from actual roster results. Do not expose roster details unrelated to the task.",
@@ -5913,28 +5914,36 @@ function buildConversationContext(excludeLatestPrompt = "") {
 function appendFormattedMessageText(container, text) {
     // Render a safe Markdown subset using DOM APIs; never inject model-generated HTML.
     const lines = String(text || "").split("\n");
-    lines.forEach((line, lineIndex) => {
+    lines.forEach((sourceLine, lineIndex) => {
         if (lineIndex > 0) container.appendChild(document.createElement("br"));
-        const tokenPattern = /\*\*(.+?)\*\*|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
+        const heading = /^(#{1,3})\s+(.+)$/.exec(sourceLine);
+        const line = heading ? heading[2] : sourceLine;
+        let target = container;
+        if (heading) {
+            target = document.createElement("h" + heading[1].length);
+            target.className = "message-heading";
+            container.appendChild(target);
+        }
+        const tokenPattern = /\*\*(.+?)\*\*|__(.+?)__|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
         let last = 0;
         let match;
         while ((match = tokenPattern.exec(line)) !== null) {
-            if (match.index > last) container.appendChild(document.createTextNode(line.slice(last, match.index)));
-            if (match[1] !== undefined) {
+            if (match.index > last) target.appendChild(document.createTextNode(line.slice(last, match.index)));
+            if (match[1] !== undefined || match[2] !== undefined) {
                 const strong = document.createElement("strong");
-                strong.textContent = match[1];
-                container.appendChild(strong);
+                strong.textContent = match[1] ?? match[2];
+                target.appendChild(strong);
             } else {
                 const link = document.createElement("a");
-                link.href = match[3];
-                link.textContent = match[2];
+                link.href = match[4];
+                link.textContent = match[3];
                 link.target = "_blank";
                 link.rel = "noopener noreferrer";
-                container.appendChild(link);
+                target.appendChild(link);
             }
             last = tokenPattern.lastIndex;
         }
-        if (last < line.length) container.appendChild(document.createTextNode(line.slice(last)));
+        if (last < line.length) target.appendChild(document.createTextNode(line.slice(last)));
     });
 }
 
