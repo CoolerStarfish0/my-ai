@@ -9,7 +9,6 @@ import {
     signInWithPopup,
     signInWithRedirect,
     getRedirectResult,
-    signInAnonymously,
     signOut,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
@@ -368,6 +367,10 @@ async function loadApproximateLocation() {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const REQUIRE_GOOGLE_AUTH_FOR_DESKTOP = Boolean(window.axonDesktop?.isDesktop);
+if (REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) {
+    document.body.classList.add("axon-desktop-app", "axon-desktop-auth-locked");
+}
 const provider = new GoogleAuthProvider();
 
 // ==========================================
@@ -377,8 +380,12 @@ const provider = new GoogleAuthProvider();
 const loginButton =
     document.getElementById("loginButton");
 
-const guestButton =
-    document.getElementById("guestButton");
+const requiredGoogleLoginButton = document.getElementById("axon-required-google-login");
+const requiredAuthStatus = document.getElementById("axon-required-auth-status");
+requiredGoogleLoginButton?.addEventListener("click", () => {
+    if (requiredAuthStatus) requiredAuthStatus.textContent = "Opening Google sign-in…";
+    loginButton?.click();
+});
 
 const logoutButton =
     document.getElementById("logoutButton");
@@ -1903,35 +1910,6 @@ getRedirectResult(auth).then((result) => {
 });
 
 // ==========================================
-// GUEST LOGIN
-// ==========================================
-
-guestButton.addEventListener(
-    "click",
-    async () => {
-
-        try {
-
-            await signInAnonymously(
-                auth
-            );
-
-        } catch (error) {
-
-            console.error(
-                "Guest login error:",
-                error
-            );
-
-            addMessage(
-                "AI",
-                "Guest Mode couldn't start. Make sure Anonymous sign-in is enabled in Firebase Authentication."
-            );
-        }
-    }
-);
-
-// ==========================================
 // LOGOUT
 // ==========================================
 
@@ -1965,6 +1943,18 @@ onAuthStateChanged(
     auth,
     async user => {
 
+        if (REQUIRE_GOOGLE_AUTH_FOR_DESKTOP && user?.isAnonymous) {
+            try { await signOut(auth); } catch (error) { console.warn("Could not end an anonymous Axon session:", error); }
+            return;
+        }
+        if (REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) {
+            const unlocked = Boolean(user && !user.isAnonymous);
+            document.body.classList.toggle("axon-desktop-auth-locked", !unlocked);
+            if (requiredAuthStatus) requiredAuthStatus.textContent = unlocked
+                ? "Signed in. Unlocking Axon…"
+                : "Sign in with Google to unlock your workspace.";
+        }
+
         currentRankName = "VISITOR";
         await trackVisitor(user);
         await refreshCurrentRank(user);
@@ -1997,21 +1987,12 @@ onAuthStateChanged(
                 "hidden"
             );
 
-            guestButton.classList.add(
-                "hidden"
-            );
-
             userInfo.classList.remove(
                 "hidden"
             );
 
-            if (user.isAnonymous) {
-                userName.textContent = `Guest Mode 👤 · ${getCurrentRank(user).name}`;
-                logoutButton.textContent = "Exit Guest Mode";
-            } else {
-                userName.textContent = `Logged in as ${user.displayName || user.email} · ${getCurrentRank(user).name}`;
-                logoutButton.textContent = "Log out";
-            }
+            userName.textContent = `Logged in as ${user.displayName || user.email} · ${getCurrentRank(user).name}`;
+            logoutButton.textContent = "Log out";
 
             conversationHistory.length = 0;
             clearChat();
@@ -2022,10 +2003,6 @@ onAuthStateChanged(
 
             currentRankName = "VISITOR";
             loginButton.classList.remove(
-                "hidden"
-            );
-
-            guestButton.classList.remove(
                 "hidden"
             );
 
