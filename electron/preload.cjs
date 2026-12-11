@@ -15,14 +15,8 @@ function mountDesktopSettings() {
   const style = document.createElement("style");
   style.id = "axon-desktop-settings-style";
   style.textContent = `
-    #axon-desktop-settings-launcher {
-      position: relative; top: auto; right: auto; z-index: 2147483000; margin-left: 8px;
-      border: 1px solid rgba(190,130,255,.3); border-radius: 999px;
-      padding: 8px 12px; color: #f7f4ff; background: rgba(22,12,35,.94);
-      box-shadow: 0 8px 28px rgba(0,0,0,.3); font: 600 12px system-ui;
-      cursor: pointer; backdrop-filter: blur(14px);
-    }
-    #axon-desktop-settings-launcher:hover { border-color: #a855f7; background: #241337; }
+    #axon-desktop-settings-launcher { display: flex; align-items: center; gap: 10px; width: 100%; }
+    #axon-desktop-settings-launcher .axon-settings-icon { width: 18px; text-align: center; font-size: 17px; }
     #axon-desktop-settings-dialog {
       width: min(420px, calc(100vw - 32px)); border: 1px solid rgba(190,130,255,.25);
       border-radius: 20px; padding: 24px; color: #f7f4ff; background: #100a19;
@@ -50,8 +44,8 @@ function mountDesktopSettings() {
   const launcher = document.createElement("button");
   launcher.id = "axon-desktop-settings-launcher";
   launcher.type = "button";
-  launcher.textContent = "⚙ App";
-  launcher.title = "Axon desktop settings";
+  launcher.innerHTML = '<span class="axon-settings-icon" aria-hidden="true">⚙</span><span>Settings</span>';
+  launcher.title = "Axon settings";
 
   const dialog = document.createElement("dialog");
   dialog.id = "axon-desktop-settings-dialog";
@@ -74,9 +68,12 @@ function mountDesktopSettings() {
     </details>
   `;
 
-  const headerActions = document.querySelector(".auth-buttons");
-  if (headerActions) headerActions.appendChild(launcher);
-  else document.body.appendChild(launcher);
+  const sidebarFooter = document.querySelector(".chat-sidebar-footer");
+  if (sidebarFooter) sidebarFooter.appendChild(launcher);
+  else {
+    console.error("Axon sidebar settings location was not found.");
+    return;
+  }
   document.body.appendChild(dialog);
 
   const preview = dialog.querySelector("#axon-desktop-icon-preview");
