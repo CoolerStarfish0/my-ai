@@ -14,7 +14,9 @@
     "prestart": "npm run icons",
     "start": "electron .",
     "predist:win": "npm run icons",
-    "dist:win": "electron-builder --win nsis --publish never"
+    "dist:win": "electron-builder --win nsis --publish never",
+    "predist:mac": "npm run icons",
+    "dist:mac": "electron-builder --mac zip --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.6.2"
@@ -50,7 +52,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "Axon-Setup-${version}.${ext}"
@@ -61,6 +65,18 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Axon"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Axon-macOS-${arch}-${version}.${ext}"
     }
   }
 }
