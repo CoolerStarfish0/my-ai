@@ -3,6 +3,15 @@ name: Build Axon Desktop
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "electron/**"
+      - "assets/**"
+      - "scripts/**"
+      - "DESKTOP.md"
+      - ".github/workflows/desktop-build.yml"
     tags:
       - "desktop-v*"
 
