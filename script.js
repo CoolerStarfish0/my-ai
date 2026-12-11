@@ -1888,6 +1888,7 @@ loginButton.addEventListener("click", async () => {
                     : error?.code === "auth/popup-closed-by-user"
                         ? "Google sign-in was closed before it finished. Please try again."
                         : "Google sign-in couldn't finish. Please try again.";
+        if (requiredAuthStatus && REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) requiredAuthStatus.textContent = message;
         addMessage("AI", message);
     } finally {
         loginButton.disabled = false;
