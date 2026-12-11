@@ -1772,11 +1772,23 @@ function closeOwnerAnalyticsPanel() {
     ownerAnalyticsPanel?.classList.add("hidden");
     ownerAnalyticsBackdrop?.classList.add("hidden");
     ownerAnalyticsPanel?.setAttribute("aria-hidden", "true");
+    if (ownerAnalyticsButton) {
+        ownerAnalyticsButton.textContent = "Owner Panel";
+        ownerAnalyticsButton.setAttribute("aria-expanded", "false");
+        ownerAnalyticsButton.setAttribute("aria-label", "Open owner panel");
+    }
 }
 
 ownerAnalyticsButton?.addEventListener("click", async () => {
     const user = auth.currentUser;
     if (!hasOwnerPanelAccess(user)) return;
+    if (!ownerAnalyticsPanel?.classList.contains("hidden")) {
+        closeOwnerAnalyticsPanel();
+        return;
+    }
+    ownerAnalyticsButton.textContent = "✕ Close Panel";
+    ownerAnalyticsButton.setAttribute("aria-expanded", "true");
+    ownerAnalyticsButton.setAttribute("aria-label", "Close owner panel");
     ownerAnalyticsPanel?.classList.add("owner-analytics-loading");
     ownerAnalyticsPanel?.classList.remove("hidden");
     ownerAnalyticsBackdrop?.classList.remove("hidden");
@@ -1784,7 +1796,7 @@ ownerAnalyticsButton?.addEventListener("click", async () => {
     const status = document.getElementById("ownerVisitorStatus");
     if (status) status.textContent = "Establishing secure connections…";
     await Promise.allSettled([loadOwnerVisitorLogs(), loadOwnerRankUsers(), loadFeatureAnalytics(), loadOwnerTunnelConfig()]);
-    if (auth.currentUser?.uid === OWNER_UID && ownerBrandStatus) ownerBrandStatus.textContent = "You can update the shared logo here.";
+    if (auth.currentUser?.uid === OWNER_UID && ownerBrandStatus) ownerBrandStatus.textContent = "You can update the shared Axon logo here.";
     ownerAnalyticsPanel?.classList.remove("owner-analytics-loading");
 });
 ownerAnalyticsClose?.addEventListener("click", closeOwnerAnalyticsPanel);
