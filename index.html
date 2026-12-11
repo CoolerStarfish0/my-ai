@@ -235,7 +235,7 @@
             <button id="chatNewButton" class="chat-new-button" type="button">＋ New chat</button>
             <div id="chatHistoryList" class="chat-history-list"></div>
             <p class="chat-storage-note">Signed-in chats sync to your account. Guest chats stay on this browser.</p>
-            <div class="chat-sidebar-footer" aria-label="Sidebar settings"></div>
+            <div class="chat-sidebar-footer" aria-label="Sidebar settings"><button id="axon-desktop-settings-launcher" class="hidden" type="button" aria-label="Open Axon settings"><span class="axon-settings-icon" aria-hidden="true">⚙</span><span>Settings</span></button></div>
         </aside>
         <div id="chatSidebarBackdrop" class="chat-sidebar-backdrop hidden"></div>
 
@@ -382,29 +382,7 @@
                 </button>
 
             </div>
-
-
-
-            <section id="sharedChatToolbar" class="shared-chat-toolbar hidden" aria-label="Shared chats">
-                <div class="shared-chat-toolbar-copy">
-                    <strong id="activeSharedChatLabel">💬 Solo chat</strong>
-                    <span>Invite people by email to collaborate with Axon.</span>
-                </div>
-                <div class="shared-chat-toolbar-actions">
-                    <button id="inviteToChatButton" type="button">＋ Invite to Chat</button>
-                    <button id="sharedChatsButton" type="button">👥 Shared Chats <span id="sharedInvitesBadge" class="shared-invites-badge hidden">0</span></button>
-                </div>
-            </section>
-
-            <div id="sharedChatModal" class="shared-chat-modal hidden" aria-hidden="true">
-                <button id="sharedChatModalBackdrop" class="shared-chat-modal-backdrop" type="button" aria-label="Close shared chats"></button>
-                <section class="shared-chat-dialog" role="dialog" aria-modal="true" aria-labelledby="sharedChatModalHeading">
-                    <header class="shared-chat-dialog-header">
-                        <div>
-                            <span class="shared-chat-kicker">AXON COLLABORATION</span>
-                            <h2 id="sharedChatModalHeading">Shared Chats</h2>
-                        </div>
-                        <button id="sharedChatModalClose" type="button" aria-label="Close">✕</button>
+<button id="sharedChatModalClose" type="button" aria-label="Close">✕</button>
                     </header>
                     <p class="shared-chat-privacy-note">Create a shared room and invite people you trust. Invitations are sent in Axon, and recipients must accept before joining.</p>
                     <form id="sharedInviteForm" class="shared-invite-form">
