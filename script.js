@@ -1551,7 +1551,7 @@ async function loadPublicAxonBranding() {
         const data = await response.json();
         let logo = data.logo || null;
         // Normalize previously saved rectangular uploads too, not only new uploads.
-        if (logo && /^data:image\\/(?:png|jpeg|webp);base64,/i.test(logo)) {
+        if (logo && /^data:image\/(?:png|jpeg|webp);base64,/i.test(logo)) {
             try {
                 const blob = await (await fetch(logo)).blob();
                 const file = new File([blob], "axon-brand-image", { type: blob.type || "image/webp" });
