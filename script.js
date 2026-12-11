@@ -69,7 +69,7 @@ const AXON_CONFIG = {
 
 const BACKEND_URL =
     "https://5158-ai-backendpriv.vercel.app";
-const BRANDING_URL = BACKEND_URL + "/api/branding";
+const BRANDING_URL = BACKEND_URL + "/api/tunnel-sync?mode=branding";
 
 // ==========================================
 // RANKS
