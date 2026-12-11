@@ -9,6 +9,7 @@ import {
     signInWithPopup,
     signInWithRedirect,
     getRedirectResult,
+    signInAnonymously,
     signOut,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
@@ -379,6 +380,8 @@ const provider = new GoogleAuthProvider();
 
 const loginButton =
     document.getElementById("loginButton");
+
+const guestButton = document.getElementById("guestButton");
 
 const requiredGoogleLoginButton = document.getElementById("axon-required-google-login");
 const requiredAuthStatus = document.getElementById("axon-required-auth-status");
@@ -1911,6 +1914,19 @@ getRedirectResult(auth).then((result) => {
 });
 
 // ==========================================
+ // GUEST LOGIN (web version only; hidden in Axon Desktop)
+ // ==========================================
+guestButton?.addEventListener("click", async () => {
+    if (REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) return;
+    try {
+        await signInAnonymously(auth);
+    } catch (error) {
+        console.error("Guest login error:", error);
+        addMessage("AI", "Guest Mode couldn't start. Make sure Anonymous sign-in is enabled in Firebase Authentication.");
+    }
+});
+
+// ==========================================
 // LOGOUT
 // ==========================================
 
@@ -1987,13 +2003,19 @@ onAuthStateChanged(
             loginButton.classList.add(
                 "hidden"
             );
+            guestButton?.classList.add("hidden");
 
             userInfo.classList.remove(
                 "hidden"
             );
 
-            userName.textContent = `Logged in as ${user.displayName || user.email} · ${getCurrentRank(user).name}`;
-            logoutButton.textContent = "Log out";
+            if (user.isAnonymous) {
+                userName.textContent = `Guest Mode 👤 · ${getCurrentRank(user).name}`;
+                logoutButton.textContent = "Exit Guest Mode";
+            } else {
+                userName.textContent = `Logged in as ${user.displayName || user.email} · ${getCurrentRank(user).name}`;
+                logoutButton.textContent = "Log out";
+            }
 
             conversationHistory.length = 0;
             clearChat();
@@ -2006,6 +2028,7 @@ onAuthStateChanged(
             loginButton.classList.remove(
                 "hidden"
             );
+            guestButton?.classList.remove("hidden");
 
             userInfo.classList.add(
                 "hidden"
