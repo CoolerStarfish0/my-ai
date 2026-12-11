@@ -26,7 +26,7 @@ npm run dist:win
 
 The NSIS installer is written to `dist/`.
 
-A GitHub Actions workflow named **Build Axon Desktop** can also be started manually from the Actions tab. It builds the Windows installer and uploads it as an artifact. Pushing a tag named `desktop-vX.Y.Z` can be used to label a versioned build.
+A GitHub Actions workflow named **Build Axon Desktop** can also be started manually from the Actions tab. It builds the Windows installer and uploads it as an artifact. The same workflow runs automatically whenever desktop packaging files change on `main`.
 
 ## Custom app icon
 
