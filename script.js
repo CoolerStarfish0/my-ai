@@ -2087,6 +2087,8 @@ onAuthStateChanged(
                 : "Sign in with Google to unlock your workspace.";
         }
 
+        document.getElementById("ownerBrandingSection")?.classList.toggle("hidden", user?.uid !== OWNER_UID);
+
         currentRankName = "VISITOR";
         await trackVisitor(user);
         await refreshCurrentRank(user);
