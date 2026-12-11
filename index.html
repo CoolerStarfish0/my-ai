@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Axon</title>
+    <link id="axon-favicon" rel="icon" href="assets/axon-icon.png" type="image/png">
 
     <link rel="stylesheet" href="style.css?v=axon-white-workspace-20261208">
     <link rel="stylesheet" href="agent.css?v=axon-agent-1">
@@ -243,8 +244,9 @@
 
             <div class="brand">
 
-                <div class="brand-mark">
-                    A
+                <div class="brand-mark" id="axonBrandMark">
+                    <span id="axonBrandFallback">A</span>
+                    <img id="axonBrandLogo" alt="Axon logo" hidden>
                 </div>
 
                 <div>
@@ -282,6 +284,23 @@
                 <button id="ownerAnalyticsClose" type="button" aria-label="Close owner panel">✕</button>
             </div>
             <p class="owner-analytics-note">IP addresses and account details are private. Keep this information secure and use it only for service security and analytics.</p>
+
+            <section class="owner-rank-manager" aria-labelledby="ownerBrandHeading">
+                <div class="owner-rank-heading">
+                    <div>
+                        <span class="owner-analytics-kicker">BRAND IDENTITY</span>
+                        <h3 id="ownerBrandHeading">Axon logo</h3>
+                    </div>
+                </div>
+                <p class="owner-analytics-note">Change the shared Axon logo shown in the website header, desktop app interface, and browser tab. This setting is shared across everyone’s devices.</p>
+                <div class="owner-brand-preview"><img id="ownerBrandPreview" alt="Current Axon logo preview" hidden><span id="ownerBrandPreviewFallback">A</span></div>
+                <input id="ownerBrandFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                <div class="owner-tunnel-actions">
+                    <button id="ownerBrandChoose" type="button">Change Logo</button>
+                    <button id="ownerBrandReset" type="button">Restore default</button>
+                </div>
+                <p id="ownerBrandStatus" class="owner-rank-status" role="status">Only the owner account can change the shared logo.</p>
+            </section>
 
             <section class="owner-rank-manager" aria-labelledby="ownerRankHeading">
                 <div class="owner-rank-heading">
