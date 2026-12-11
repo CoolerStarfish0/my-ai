@@ -1967,6 +1967,7 @@ onAuthStateChanged(
         if (REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) {
             const unlocked = Boolean(user && !user.isAnonymous);
             document.body.classList.toggle("axon-desktop-auth-locked", !unlocked);
+            document.documentElement.classList.toggle("axon-desktop-auth-locked", !unlocked);
             if (requiredAuthStatus) requiredAuthStatus.textContent = unlocked
                 ? "Signed in. Unlocking Axon…"
                 : "Sign in with Google to unlock your workspace.";
