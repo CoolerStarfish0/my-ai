@@ -1,0 +1,126 @@
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("axonDesktop", Object.freeze({
+  isDesktop: true,
+  chooseIcon: () => ipcRenderer.invoke("axon:choose-icon"),
+  resetIcon: () => ipcRenderer.invoke("axon:reset-icon"),
+  getInfo: () => ipcRenderer.invoke("axon:app-info")
+}));
+
+function mountDesktopSettings() {
+  if (!document.body || document.getElementById("axon-desktop-settings-launcher")) return;
+
+  const style = document.createElement("style");
+  style.id = "axon-desktop-settings-style";
+  style.textContent = `
+    #axon-desktop-settings-launcher {
+      position: fixed; top: 14px; right: 16px; z-index: 2147483000;
+      border: 1px solid rgba(190,130,255,.3); border-radius: 999px;
+      padding: 8px 12px; color: #f7f4ff; background: rgba(22,12,35,.94);
+      box-shadow: 0 8px 28px rgba(0,0,0,.3); font: 600 12px system-ui;
+      cursor: pointer; backdrop-filter: blur(14px);
+    }
+    #axon-desktop-settings-launcher:hover { border-color: #a855f7; background: #241337; }
+    #axon-desktop-settings-dialog {
+      width: min(420px, calc(100vw - 32px)); border: 1px solid rgba(190,130,255,.25);
+      border-radius: 20px; padding: 24px; color: #f7f4ff; background: #100a19;
+      box-shadow: 0 24px 90px rgba(0,0,0,.65); font: 14px system-ui;
+    }
+    #axon-desktop-settings-dialog::backdrop { background: rgba(0,0,0,.66); backdrop-filter: blur(5px); }
+    #axon-desktop-settings-dialog h2 { margin: 0 0 7px; font-size: 20px; }
+    #axon-desktop-settings-dialog p { color: #aaa0b8; line-height: 1.55; }
+    #axon-desktop-settings-dialog .axon-icon-preview {
+      width: 88px; height: 88px; object-fit: contain; display: block; margin: 18px auto;
+      border-radius: 18px; background: #21152f; padding: 8px;
+    }
+    #axon-desktop-settings-dialog .axon-icon-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+    #axon-desktop-settings-dialog button {
+      border: 1px solid rgba(190,130,255,.25); border-radius: 11px; padding: 10px 13px;
+      color: #f7f4ff; background: #241337; font: 600 13px system-ui; cursor: pointer;
+    }
+    #axon-desktop-settings-dialog button.primary { background: #7136b9; border-color: #9455d6; }
+    #axon-desktop-settings-dialog button:disabled { opacity: .55; cursor: wait; }
+    #axon-desktop-settings-status { min-height: 20px; margin-bottom: 0; font-size: 12px; }
+    #axon-desktop-settings-close { float: right; }
+  `;
+  document.head.appendChild(style);
+
+  const launcher = document.createElement("button");
+  launcher.id = "axon-desktop-settings-launcher";
+  launcher.type = "button";
+  launcher.textContent = "⚙ App";
+  launcher.title = "Axon desktop settings";
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "axon-desktop-settings-dialog";
+  dialog.innerHTML = `
+    <button id="axon-desktop-settings-close" type="button" aria-label="Close settings">✕</button>
+    <h2>Axon desktop settings</h2>
+    <p>Personalise the icon used by the Axon app window and taskbar.</p>
+    <img class="axon-icon-preview" id="axon-desktop-icon-preview" alt="Current Axon app icon">
+    <div class="axon-icon-actions">
+      <button class="primary" id="axon-desktop-upload-icon" type="button">Upload icon</button>
+      <button id="axon-desktop-reset-icon" type="button">Use default</button>
+    </div>
+    <p id="axon-desktop-settings-status" role="status">Choose an image to customise Axon.</p>
+    <p style="font-size:11px">PNG, JPG, WebP and ICO supported. The installer shortcut icon changes when a new installer is built.</p>
+  `;
+
+  document.body.append(launcher, dialog);
+
+  const preview = dialog.querySelector("#axon-desktop-icon-preview");
+  const status = dialog.querySelector("#axon-desktop-settings-status");
+  const upload = dialog.querySelector("#axon-desktop-upload-icon");
+  const reset = dialog.querySelector("#axon-desktop-reset-icon");
+  const close = dialog.querySelector("#axon-desktop-settings-close");
+
+  launcher.addEventListener("click", () => dialog.showModal());
+  close.addEventListener("click", () => dialog.close());
+
+  upload.addEventListener("click", async () => {
+    upload.disabled = true;
+    status.textContent = "Choose an image…";
+    try {
+      const result = await window.axonDesktop.chooseIcon();
+      if (result.cancelled) {
+        status.textContent = "No image selected.";
+      } else if (result.ok) {
+        preview.src = result.dataUrl;
+        status.textContent = `Icon updated: ${result.name}`;
+      } else {
+        status.textContent = result.error || "Couldn't update the icon.";
+      }
+    } catch (error) {
+      status.textContent = error.message || "Couldn't update the icon.";
+    } finally {
+      upload.disabled = false;
+    }
+  });
+
+  reset.addEventListener("click", async () => {
+    reset.disabled = true;
+    try {
+      const result = await window.axonDesktop.resetIcon();
+      if (result.ok) {
+        preview.src = result.dataUrl;
+        status.textContent = "Default Axon icon restored.";
+      } else {
+        status.textContent = result.error || "Couldn't reset the icon.";
+      }
+    } catch (error) {
+      status.textContent = error.message || "Couldn't reset the icon.";
+    } finally {
+      reset.disabled = false;
+    }
+  });
+
+  window.axonDesktop.getInfo().then(info => {
+    dialog.querySelector("h2").textContent = `Axon desktop settings · v${info.version}`;
+  }).catch(() => {});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", mountDesktopSettings, { once: true });
+} else {
+  mountDesktopSettings();
+}
