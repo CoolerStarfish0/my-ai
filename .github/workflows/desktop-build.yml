@@ -22,22 +22,39 @@ jobs:
     steps:
       - name: Check out Axon
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Install dependencies
         run: npm install
-
       - name: Build Windows installer
         run: npm run dist:win
-
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: Axon-Windows-Installer
           path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Check out Axon
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build macOS ZIPs (Apple Silicon + Intel)
+        run: npm run dist:mac
+      - name: Upload macOS ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Axon-macOS-ZIP
+          path: dist/*.zip
           if-no-files-found: error
           retention-days: 30
