@@ -3144,3 +3144,47 @@ html.axon-desktop-auth-locked #axon-required-auth { display: grid !important; }
 #axon-desktop-settings-launcher:focus-visible {
     outline: none; border-color: var(--border-hover); background: #251139; color: #fff;
 }
+
+
+/* Axon app marks are square icons with visibly rounded corners, never banners. */
+.brand-mark {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    border-radius: 22%;
+    overflow: hidden;
+}
+.brand-mark img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    border-radius: 22%;
+}
+.owner-brand-preview {
+    width: 104px;
+    height: 104px;
+    border-radius: 22%;
+    overflow: hidden;
+}
+.owner-brand-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 22%;
+}
+.axon-auth-mark {
+    width: 76px;
+    height: 76px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 22%;
+    background: transparent;
+}
+.axon-auth-mark img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    border-radius: 22%;
+}
