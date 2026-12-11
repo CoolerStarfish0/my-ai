@@ -44,7 +44,9 @@
       {
         "provider": "github",
         "owner": "CoolerStarfish0",
-        "repo": "my-ai"
+        "repo": "my-ai",
+        "tagName": "desktop-v${version}",
+        "releaseName": "Axon v${version}"
       }
     ],
     "win": {
