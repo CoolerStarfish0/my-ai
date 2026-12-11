@@ -4,7 +4,8 @@ contextBridge.exposeInMainWorld("axonDesktop", Object.freeze({
   isDesktop: true,
   chooseIcon: () => ipcRenderer.invoke("axon:choose-icon"),
   resetIcon: () => ipcRenderer.invoke("axon:reset-icon"),
-  getInfo: () => ipcRenderer.invoke("axon:app-info")
+  getInfo: () => ipcRenderer.invoke("axon:app-info"),
+  getIcon: () => ipcRenderer.invoke("axon:get-icon")
 }));
 
 function mountDesktopSettings() {
@@ -116,6 +117,9 @@ function mountDesktopSettings() {
 
   window.axonDesktop.getInfo().then(info => {
     dialog.querySelector("h2").textContent = `Axon desktop settings · v${info.version}`;
+  }).catch(() => {});
+  window.axonDesktop.getIcon().then(icon => {
+    if (icon) preview.src = icon;
   }).catch(() => {});
 }
 
