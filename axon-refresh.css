@@ -1107,25 +1107,22 @@ header .brand .brand-mark img {
     border-radius: 22% !important;
 }
 
-/* Final layout correction: main already shifts when the sidebar opens.
-   Do not offset the chat a second time (that caused the conversation to drift right). */
-main #chat.chat,
-body.chat-sidebar-open main #chat.chat {
-    position: relative !important;
-    left: 0 !important;
-    right: auto !important;
-    width: min(820px, calc(100% - 44px)) !important;
-    max-width: 820px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    box-sizing: border-box !important;
-}
-main .message {
+/* Preserve the fixed chat workspace geometry from the main layout.
+   Only center the welcome greeting horizontally; do not vertically reflow the chat. */
+#chat .message.welcome-greeting {
     width: 100% !important;
     max-width: 800px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    box-sizing: border-box !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    margin: 0 auto !important;
+    text-align: center !important;
+    flex: 0 0 auto !important;
+}
+#chat .message.welcome-greeting .bubble {
+    width: fit-content !important;
+    max-width: min(92%, 900px) !important;
+    text-align: center !important;
 }
 
 /* The owner toolbar becomes its own close control while the panel is open. */
