@@ -1,4 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -185,9 +186,17 @@ function createWindow() {
 }
 
 app.setAppUserModelId("com.axon.desktop");
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.on("error", error => console.warn("Axon update check failed:", error.message));
 
 app.whenReady().then(async () => {
   createWindow();
+  if (app.isPackaged) {
+    autoUpdater.checkForUpdatesAndNotify().catch(error => {
+      console.warn("Axon could not check for updates:", error.message);
+    });
+  }
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
