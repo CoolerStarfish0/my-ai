@@ -85,6 +85,12 @@ ipcMain.handle("axon:reset-icon", async () => {
   }
 });
 
+ipcMain.handle("axon:get-icon", async () => {
+  const iconPath = await currentIconPath();
+  const image = nativeImage.createFromPath(iconPath);
+  return image.isEmpty() ? null : image.toDataURL();
+});
+
 ipcMain.handle("axon:app-info", () => ({
   name: app.getName(),
   version: app.getVersion(),
