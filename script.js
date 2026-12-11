@@ -6411,6 +6411,14 @@ function addMessage(
     credits = null,
     attachments = []
 ) {
+    // The starter greeting is only for an empty chat. Remove it as soon as
+    // the first real user message is added, regardless of send entry point.
+    if (sender === "USER") {
+        document.querySelectorAll("#chat .welcome-greeting").forEach(greeting => {
+            if (greeting._axonGreetingTimer) clearTimeout(greeting._axonGreetingTimer);
+            greeting.remove();
+        });
+    }
 
     const wrapper =
         document.createElement(
