@@ -12,8 +12,6 @@ on:
       - "scripts/**"
       - "DESKTOP.md"
       - ".github/workflows/desktop-build.yml"
-    tags:
-      - "desktop-v*"
 
 permissions:
   contents: read
