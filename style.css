@@ -3087,3 +3087,17 @@ body.axon-desktop-app #guestButton { display: none !important; }
 
 html.axon-desktop-auth-locked body > :not(#axon-required-auth) { display: none !important; }
 html.axon-desktop-auth-locked #axon-required-auth { display: grid !important; }
+
+
+/* Shared owner-managed Axon branding */
+.brand-mark { overflow: hidden; }
+.brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand-mark span[hidden], .brand-mark img[hidden] { display: none; }
+.owner-brand-preview {
+    width: 104px; height: 104px; margin: 14px 0; border-radius: 20px;
+    border: 1px solid rgba(190,130,255,.22); background: rgba(255,255,255,.04);
+    display: grid; place-items: center; overflow: hidden;
+}
+.owner-brand-preview img { width: 100%; height: 100%; object-fit: contain; }
+.owner-brand-preview span { font-size: 48px; font-weight: 800; color: #c084fc; }
+.owner-brand-preview img[hidden], .owner-brand-preview span[hidden] { display: none; }
