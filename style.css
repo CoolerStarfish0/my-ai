@@ -3122,3 +3122,25 @@ html.axon-desktop-auth-locked #axon-required-auth { display: grid !important; }
         flex-basis: 44px;
     }
 }
+
+
+/* Desktop sidebar settings: pinned to the bottom-left of the navigation */
+.chat-sidebar { display: flex; flex-direction: column; min-height: 100dvh; }
+.chat-sidebar .chat-history-list { flex: 1 1 auto; min-height: 48px; }
+.chat-sidebar-footer {
+    position: sticky; bottom: -20px; z-index: 2; flex: 0 0 auto;
+    margin: auto -13px -20px; padding: 12px 13px 16px;
+    border-top: 1px solid var(--border-hover);
+    background: linear-gradient(180deg, rgba(11,6,20,.94), #0b0614 22%);
+}
+.chat-sidebar-footer:empty { display: none; }
+#axon-desktop-settings-launcher {
+    width: 100%; display: flex; align-items: center; gap: 11px;
+    border: 1px solid transparent; border-radius: 11px; padding: 12px 13px;
+    color: var(--text); background: transparent; font: 600 13px system-ui;
+    text-align: left; cursor: pointer;
+}
+#axon-desktop-settings-launcher:hover,
+#axon-desktop-settings-launcher:focus-visible {
+    outline: none; border-color: var(--border-hover); background: #251139; color: #fff;
+}
