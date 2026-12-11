@@ -386,11 +386,6 @@ const guestButton = document.getElementById("guestButton");
 
 const requiredGoogleLoginButton = document.getElementById("axon-required-google-login");
 const requiredAuthStatus = document.getElementById("axon-required-auth-status");
-requiredGoogleLoginButton?.addEventListener("click", () => {
-    if (requiredAuthStatus) requiredAuthStatus.textContent = "Opening Google sign-in…";
-    loginButton?.click();
-});
-
 const logoutButton =
     document.getElementById("logoutButton");
 
@@ -1546,7 +1541,7 @@ function applyAxonBrandLogo(dataUrl) {
     if (fallback) fallback.hidden = hasLogo;
     if (preview) { preview.hidden = !hasLogo; if (hasLogo) preview.src = dataUrl; else preview.removeAttribute("src"); }
     if (previewFallback) previewFallback.hidden = hasLogo;
-    if (favicon) favicon.href = hasLogo ? dataUrl : "assets/axon-icon.png";
+    if (favicon) { favicon.href = hasLogo ? dataUrl : "assets/axon-icon.svg"; favicon.type = hasLogo ? "image/webp" : "image/svg+xml"; }
 }
 
 async function loadPublicAxonBranding() {
@@ -1611,20 +1606,40 @@ function resizeBrandImage(file) {
                 cropWidth = Math.min(source.width - cropX, cropWidth + pad * 2);
                 cropHeight = Math.min(source.height - cropY, cropHeight + pad * 2);
 
+                // App branding is always a square app icon with rounded corners.
+                // Center-crop the visible artwork to a square so wide/rectangular uploads
+                // cannot turn the Axon mark into a banner-shaped logo.
+                const squareSize = Math.min(Math.max(cropWidth, cropHeight), source.width, source.height);
+                const squareX = Math.max(0, Math.min(source.width - squareSize,
+                    Math.round(cropX + cropWidth / 2 - squareSize / 2)));
+                const squareY = Math.max(0, Math.min(source.height - squareSize,
+                    Math.round(cropY + cropHeight / 2 - squareSize / 2)));
+
                 const canvas = document.createElement("canvas");
                 canvas.width = 320;
                 canvas.height = 320;
                 const context = canvas.getContext("2d");
                 if (!context) throw new Error("Image processing is unavailable.");
-                const scale = Math.min(320 / cropWidth, 320 / cropHeight);
-                const width = Math.max(1, Math.round(cropWidth * scale));
-                const height = Math.max(1, Math.round(cropHeight * scale));
                 context.clearRect(0, 0, 320, 320);
                 context.imageSmoothingEnabled = true;
                 context.imageSmoothingQuality = "high";
-                context.drawImage(source, cropX, cropY, cropWidth, cropHeight,
-                    (320 - width) / 2, (320 - height) / 2, width, height);
-                const dataUrl = canvas.toDataURL("image/webp", 0.82);
+                context.save();
+                const radius = 68;
+                context.beginPath();
+                context.moveTo(radius, 0);
+                context.lineTo(320 - radius, 0);
+                context.quadraticCurveTo(320, 0, 320, radius);
+                context.lineTo(320, 320 - radius);
+                context.quadraticCurveTo(320, 320, 320 - radius, 320);
+                context.lineTo(radius, 320);
+                context.quadraticCurveTo(0, 320, 0, 320 - radius);
+                context.lineTo(0, radius);
+                context.quadraticCurveTo(0, 0, radius, 0);
+                context.closePath();
+                context.clip();
+                context.drawImage(source, squareX, squareY, squareSize, squareSize, 0, 0, 320, 320);
+                context.restore();
+                const dataUrl = canvas.toDataURL("image/webp", 0.86);
                 if (dataUrl.length > 850000) throw new Error("That image is too detailed. Try a smaller or simpler logo.");
                 resolve(dataUrl);
             } catch (error) {
@@ -2030,32 +2045,41 @@ function saveGuestMemory(text) {
 // GOOGLE LOGIN
 // ==========================================
 
-// Popup sign-in avoids the cross-site redirect/session restoration issue that can
-// affect Firebase redirect authentication on mobile Safari and GitHub Pages.
-loginButton.addEventListener("click", async () => {
+// Both the desktop first-run gate and the website login button use the same
+// Google-only authentication flow. The desktop gate is the only way into Axon.
+async function startGoogleSignIn(triggerButton = loginButton) {
     try {
-        loginButton.disabled = true;
-        loginButton.setAttribute("aria-busy", "true");
+        if (triggerButton) {
+            triggerButton.disabled = true;
+            triggerButton.setAttribute("aria-busy", "true");
+        }
+        if (requiredAuthStatus && REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) {
+            requiredAuthStatus.textContent = "Opening Google sign-in…";
+        }
         provider.setCustomParameters({ prompt: "select_account" });
         await signInWithPopup(auth, provider);
     } catch (error) {
         console.error("Google login error:", error);
         const message = error?.code === "auth/unauthorized-domain"
-            ? "Google login is not enabled for this website domain in Firebase Authentication."
+            ? "Google login is not enabled for this app domain in Firebase Authentication."
             : error?.code === "auth/operation-not-allowed"
                 ? "Google sign-in is disabled in Firebase Authentication."
                 : error?.code === "auth/popup-blocked"
-                    ? "Your browser blocked the Google sign-in window. Allow pop-ups for Axon and try again."
+                    ? "Your device blocked the Google sign-in window. Allow pop-ups for Axon and try again."
                     : error?.code === "auth/popup-closed-by-user"
                         ? "Google sign-in was closed before it finished. Please try again."
                         : "Google sign-in couldn't finish. Please try again.";
         if (requiredAuthStatus && REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) requiredAuthStatus.textContent = message;
-        addMessage("AI", message);
+        if (!REQUIRE_GOOGLE_AUTH_FOR_DESKTOP) addMessage("AI", message);
     } finally {
-        loginButton.disabled = false;
-        loginButton.removeAttribute("aria-busy");
+        if (triggerButton) {
+            triggerButton.disabled = false;
+            triggerButton.removeAttribute("aria-busy");
+        }
     }
-});
+}
+loginButton?.addEventListener("click", () => void startGoogleSignIn(loginButton));
+requiredGoogleLoginButton?.addEventListener("click", () => void startGoogleSignIn(requiredGoogleLoginButton));
 
 // Complete redirect sign-in when the user returns from Google.
 getRedirectResult(auth).then((result) => {
