@@ -4501,6 +4501,13 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
             /\b(reflection|assignment|classroom|coursework|homework|school|unit|lesson)\b/i.test(originalMessage + " " + String(lastGoogleToolResult.text || ""))) {
             // Fetch Classroom context before asking the model to decide what is missing.
             deterministicAnswer = '[[AXON_GOOGLE_ACTION]]{"action":"classroom_list_pending_work"}[[/AXON_GOOGLE_ACTION]]';
+        } else if (["google_append_doc", "google_replace_doc_text"].includes(lastGoogleToolResult?.action) &&
+            isDocumentContinuation && typeof lastGoogleToolResult.documentId === "string") {
+            // Always read the same document back after a successful write; never rely
+            // on the write response alone as proof that the requested text is present.
+            deterministicAnswer = '[[AXON_GOOGLE_ACTION]]' + JSON.stringify({
+                action: "google_read_doc", documentId: lastGoogleToolResult.documentId
+            }) + '[[/AXON_GOOGLE_ACTION]]';
         }
 
         const result = round === 0 && typeof initialAnswer === "string" && initialAnswer.trim()
