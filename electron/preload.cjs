@@ -15,7 +15,7 @@ function mountDesktopSettings() {
   style.id = "axon-desktop-settings-style";
   style.textContent = `
     #axon-desktop-settings-launcher {
-      position: fixed; top: 14px; right: 16px; z-index: 2147483000;
+      position: relative; top: auto; right: auto; z-index: 2147483000; margin-left: 8px;
       border: 1px solid rgba(190,130,255,.3); border-radius: 999px;
       padding: 8px 12px; color: #f7f4ff; background: rgba(22,12,35,.94);
       box-shadow: 0 8px 28px rgba(0,0,0,.3); font: 600 12px system-ui;
@@ -67,7 +67,10 @@ function mountDesktopSettings() {
     <p style="font-size:11px">PNG, JPG, WebP and ICO supported. The installer shortcut icon changes when a new installer is built.</p>
   `;
 
-  document.body.append(launcher, dialog);
+  const headerActions = document.querySelector(".auth-buttons");
+  if (headerActions) headerActions.appendChild(launcher);
+  else document.body.appendChild(launcher);
+  document.body.appendChild(dialog);
 
   const preview = dialog.querySelector("#axon-desktop-icon-preview");
   const status = dialog.querySelector("#axon-desktop-settings-status");
