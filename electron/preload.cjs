@@ -1,3 +1,4 @@
+document.documentElement.classList.add("axon-desktop-auth-locked");
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("axonDesktop", Object.freeze({
