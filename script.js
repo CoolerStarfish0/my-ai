@@ -1574,18 +1574,62 @@ function resizeBrandImage(file) {
         const image = new Image();
         image.onload = () => {
             URL.revokeObjectURL(objectUrl);
-            const canvas = document.createElement("canvas");
-            canvas.width = 320; canvas.height = 320;
-            const context = canvas.getContext("2d");
-            if (!context) return reject(new Error("Image processing is unavailable."));
-            const scale = Math.min(320 / image.width, 320 / image.height);
-            const width = Math.max(1, Math.round(image.width * scale));
-            const height = Math.max(1, Math.round(image.height * scale));
-            context.clearRect(0, 0, 320, 320);
-            context.drawImage(image, (320 - width) / 2, (320 - height) / 2, width, height);
-            const dataUrl = canvas.toDataURL("image/webp", 0.82);
-            if (dataUrl.length > 850000) return reject(new Error("That image is too detailed. Try a smaller or simpler logo."));
-            resolve(dataUrl);
+            try {
+                // Render at source resolution first, then find the visible (non-transparent)
+                // pixels so transparent canvas padding does not make the logo look tiny.
+                const source = document.createElement("canvas");
+                source.width = image.naturalWidth || image.width;
+                source.height = image.naturalHeight || image.height;
+                const sourceContext = source.getContext("2d", { willReadFrequently: true });
+                if (!sourceContext) throw new Error("Image processing is unavailable.");
+                sourceContext.drawImage(image, 0, 0);
+                const pixels = sourceContext.getImageData(0, 0, source.width, source.height).data;
+
+                let minX = source.width, minY = source.height, maxX = -1, maxY = -1;
+                // Ignore nearly invisible antialiasing noise around the artwork.
+                for (let y = 0; y < source.height; y++) {
+                    for (let x = 0; x < source.width; x++) {
+                        if (pixels[(y * source.width + x) * 4 + 3] > 8) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+                // Fully opaque images have no transparent padding to trim.
+                if (maxX < minX || maxY < minY) {
+                    minX = 0; minY = 0; maxX = source.width - 1; maxY = source.height - 1;
+                }
+
+                let cropX = minX, cropY = minY;
+                let cropWidth = maxX - minX + 1, cropHeight = maxY - minY + 1;
+                // Keep a small breathing space around the visible logo.
+                const pad = Math.round(Math.max(cropWidth, cropHeight) * 0.035);
+                cropX = Math.max(0, cropX - pad);
+                cropY = Math.max(0, cropY - pad);
+                cropWidth = Math.min(source.width - cropX, cropWidth + pad * 2);
+                cropHeight = Math.min(source.height - cropY, cropHeight + pad * 2);
+
+                const canvas = document.createElement("canvas");
+                canvas.width = 320;
+                canvas.height = 320;
+                const context = canvas.getContext("2d");
+                if (!context) throw new Error("Image processing is unavailable.");
+                const scale = Math.min(320 / cropWidth, 320 / cropHeight);
+                const width = Math.max(1, Math.round(cropWidth * scale));
+                const height = Math.max(1, Math.round(cropHeight * scale));
+                context.clearRect(0, 0, 320, 320);
+                context.imageSmoothingEnabled = true;
+                context.imageSmoothingQuality = "high";
+                context.drawImage(source, cropX, cropY, cropWidth, cropHeight,
+                    (320 - width) / 2, (320 - height) / 2, width, height);
+                const dataUrl = canvas.toDataURL("image/webp", 0.82);
+                if (dataUrl.length > 850000) throw new Error("That image is too detailed. Try a smaller or simpler logo.");
+                resolve(dataUrl);
+            } catch (error) {
+                reject(error);
+            }
         };
         image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("That image could not be opened.")); };
         image.src = objectUrl;
