@@ -1135,3 +1135,90 @@ main .message {
     gap: 6px !important;
     border-color: #d8d3ff !important;
 }
+
+
+/* 2026-12-11: hard reset the sidebar history layout.
+   The history is a compact list, never a vertically distributed flex region. */
+.chat-sidebar #chatHistoryList {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    align-content: flex-start !important;
+    gap: 2px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: min(42vh, 380px) !important;
+    margin: 4px 0 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+.chat-sidebar #chatHistoryList > .chat-history-item {
+    display: flex !important;
+    flex: 0 0 40px !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+.chat-sidebar #chatHistoryList > .chat-history-item > .chat-history-open {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 8px 9px !important;
+    line-height: 20px !important;
+}
+.chat-sidebar #chatHistoryList > .chat-history-item > .chat-history-delete {
+    flex: 0 0 26px !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.chat-sidebar #chatHistoryList > .chat-storage-note {
+    flex: 0 0 auto !important;
+    margin: 4px 6px !important;
+    padding: 0 !important;
+}
+
+/* Keep the header logo square even when a user-uploaded logo is wide. */
+.app > header .brand-mark,
+.app > header #axonBrandMark {
+    display: grid !important;
+    place-items: center !important;
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    aspect-ratio: 1 / 1 !important;
+    overflow: hidden !important;
+    border-radius: 22% !important;
+}
+.app > header #axonBrandMark > img,
+.app > header .brand-mark img {
+    display: block !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    max-height: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 22% !important;
+}
