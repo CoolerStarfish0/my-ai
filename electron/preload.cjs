@@ -65,6 +65,12 @@ function mountDesktopSettings() {
     </div>
     <p id="axon-desktop-settings-status" role="status">Choose an image to customise Axon.</p>
     <p style="font-size:11px">PNG, JPG, WebP and ICO supported. The installer shortcut icon changes when a new installer is built.</p>
+    <details id="axon-desktop-account-info" style="margin-top:24px;padding-top:18px;border-top:1px solid rgba(190,130,255,.2)">
+      <summary style="cursor:pointer;font-weight:700">Account &amp; Info</summary>
+      <p id="axon-desktop-account-status" style="font-size:12px">Checking account…</p>
+      <p style="font-size:11px">Your Google account unlocks Axon and syncs your account features.</p>
+      <button id="axon-desktop-logout" type="button" style="width:100%;margin-top:8px">Log out</button>
+    </details>
   `;
 
   const headerActions = document.querySelector(".auth-buttons");
@@ -77,6 +83,25 @@ function mountDesktopSettings() {
   const upload = dialog.querySelector("#axon-desktop-upload-icon");
   const reset = dialog.querySelector("#axon-desktop-reset-icon");
   const close = dialog.querySelector("#axon-desktop-settings-close");
+  const accountStatus = dialog.querySelector("#axon-desktop-account-status");
+  const logout = dialog.querySelector("#axon-desktop-logout");
+  const refreshAccountInfo = () => {
+    const name = document.getElementById("userName")?.textContent?.trim();
+    if (accountStatus) accountStatus.textContent = name || "Not signed in";
+  };
+  refreshAccountInfo();
+  const userNameNode = document.getElementById("userName");
+  if (userNameNode && typeof MutationObserver !== "undefined") {
+    new MutationObserver(refreshAccountInfo).observe(userNameNode, { childList: true, characterData: true, subtree: true });
+  }
+  logout.addEventListener("click", () => {
+    if (!document.getElementById("userName")?.textContent?.trim()) {
+      status.textContent = "No signed-in account was found.";
+      return;
+    }
+    dialog.close();
+    document.getElementById("logoutButton")?.click();
+  });
 
   launcher.addEventListener("click", () => dialog.showModal());
   close.addEventListener("click", () => dialog.close());
