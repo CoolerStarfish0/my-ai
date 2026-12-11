@@ -1,0 +1,58 @@
+{
+  "name": "axon-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Axon AI desktop application",
+  "main": "electron/main.cjs",
+  "license": "UNLICENSED",
+  "scripts": {
+    "icons": "node scripts/generate-icons.cjs",
+    "prestart": "npm run icons",
+    "start": "electron .",
+    "predist:win": "npm run icons",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^44.8.0",
+    "electron-builder": "^26.18.0",
+    "png-to-ico": "^2.1.0",
+    "sharp": "^0.35.5"
+  },
+  "build": {
+    "appId": "com.axon.desktop",
+    "productName": "Axon",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/axon-icon.png",
+        "to": "assets/axon-icon.png"
+      }
+    ],
+    "asar": true,
+    "npmRebuild": true,
+    "win": {
+      "icon": "assets/axon-icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Axon-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Axon"
+    }
+  }
+}
