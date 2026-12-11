@@ -69,6 +69,7 @@ const AXON_CONFIG = {
 
 const BACKEND_URL =
     "https://5158-ai-backendpriv.vercel.app";
+const BRANDING_URL = BACKEND_URL + "/api/branding";
 
 // ==========================================
 // RANKS
@@ -1529,6 +1530,118 @@ const ownerTunnelStatus = document.getElementById("ownerTunnelStatus");
 const ownerTunnelSyncButton = document.getElementById("ownerTunnelSync");
 const ownerTunnelRefreshButton = document.getElementById("ownerTunnelRefresh");
 
+const ownerBrandFile = document.getElementById("ownerBrandFile");
+const ownerBrandChoose = document.getElementById("ownerBrandChoose");
+const ownerBrandReset = document.getElementById("ownerBrandReset");
+const ownerBrandStatus = document.getElementById("ownerBrandStatus");
+
+function applyAxonBrandLogo(dataUrl) {
+    const logo = document.getElementById("axonBrandLogo");
+    const fallback = document.getElementById("axonBrandFallback");
+    const preview = document.getElementById("ownerBrandPreview");
+    const previewFallback = document.getElementById("ownerBrandPreviewFallback");
+    const favicon = document.getElementById("axon-favicon");
+    const hasLogo = typeof dataUrl === "string" && /^data:image\/(?:png|jpeg|webp);base64,/i.test(dataUrl);
+    if (logo) { logo.hidden = !hasLogo; if (hasLogo) logo.src = dataUrl; else logo.removeAttribute("src"); }
+    if (fallback) fallback.hidden = hasLogo;
+    if (preview) { preview.hidden = !hasLogo; if (hasLogo) preview.src = dataUrl; else preview.removeAttribute("src"); }
+    if (previewFallback) previewFallback.hidden = hasLogo;
+    if (favicon) favicon.href = hasLogo ? dataUrl : "assets/axon-icon.png";
+}
+
+async function loadPublicAxonBranding() {
+    try {
+        const response = await fetch(BRANDING_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("Branding could not be loaded.");
+        const data = await response.json();
+        applyAxonBrandLogo(data.logo || null);
+    } catch (error) {
+        console.warn("Axon branding unavailable:", error);
+    }
+}
+
+function resizeBrandImage(file) {
+    return new Promise((resolve, reject) => {
+        if (!file || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+            reject(new Error("Choose a PNG, JPG, or WebP image."));
+            return;
+        }
+        if (file.size > 12 * 1024 * 1024) {
+            reject(new Error("Choose an image smaller than 12 MB."));
+            return;
+        }
+        const objectUrl = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = () => {
+            URL.revokeObjectURL(objectUrl);
+            const canvas = document.createElement("canvas");
+            canvas.width = 320; canvas.height = 320;
+            const context = canvas.getContext("2d");
+            if (!context) return reject(new Error("Image processing is unavailable."));
+            const scale = Math.min(320 / image.width, 320 / image.height);
+            const width = Math.max(1, Math.round(image.width * scale));
+            const height = Math.max(1, Math.round(image.height * scale));
+            context.clearRect(0, 0, 320, 320);
+            context.drawImage(image, (320 - width) / 2, (320 - height) / 2, width, height);
+            const dataUrl = canvas.toDataURL("image/webp", 0.82);
+            if (dataUrl.length > 850000) return reject(new Error("That image is too detailed. Try a smaller or simpler logo."));
+            resolve(dataUrl);
+        };
+        image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("That image could not be opened.")); };
+        image.src = objectUrl;
+    });
+}
+
+async function saveOwnerBrandLogo(logo) {
+    const user = auth.currentUser;
+    if (!user || user.isAnonymous || user.uid !== OWNER_UID) throw new Error("Only the owner account can change the Axon logo.");
+    const token = await user.getIdToken();
+    const response = await fetch(BRANDING_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ logo })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not save the Axon logo.");
+    applyAxonBrandLogo(data.logo || null);
+}
+
+ownerBrandChoose?.addEventListener("click", () => {
+    if (auth.currentUser?.uid !== OWNER_UID) return;
+    ownerBrandFile?.click();
+});
+ownerBrandFile?.addEventListener("change", async () => {
+    const file = ownerBrandFile.files?.[0];
+    if (!file) return;
+    ownerBrandChoose.disabled = true;
+    ownerBrandStatus.textContent = "Preparing your logo…";
+    try {
+        const logo = await resizeBrandImage(file);
+        ownerBrandStatus.textContent = "Saving shared logo…";
+        await saveOwnerBrandLogo(logo);
+        ownerBrandStatus.textContent = "Logo updated across the website and desktop app.";
+    } catch (error) {
+        ownerBrandStatus.textContent = error.message || "Could not update the logo.";
+    } finally {
+        ownerBrandChoose.disabled = false;
+        ownerBrandFile.value = "";
+    }
+});
+ownerBrandReset?.addEventListener("click", async () => {
+    if (auth.currentUser?.uid !== OWNER_UID) return;
+    ownerBrandReset.disabled = true;
+    ownerBrandStatus.textContent = "Restoring the default logo…";
+    try {
+        await saveOwnerBrandLogo(null);
+        ownerBrandStatus.textContent = "Default Axon logo restored.";
+    } catch (error) {
+        ownerBrandStatus.textContent = error.message || "Could not restore the default logo.";
+    } finally {
+        ownerBrandReset.disabled = false;
+    }
+});
+void loadPublicAxonBranding();
+
 async function loadOwnerTunnelConfig() {
     const user = auth.currentUser;
     if (!ownerTunnelStatus || !hasOwnerPanelAccess(user)) return;
@@ -1601,6 +1714,7 @@ ownerAnalyticsButton?.addEventListener("click", async () => {
     const status = document.getElementById("ownerVisitorStatus");
     if (status) status.textContent = "Establishing secure connections…";
     await Promise.allSettled([loadOwnerVisitorLogs(), loadOwnerRankUsers(), loadFeatureAnalytics(), loadOwnerTunnelConfig()]);
+    if (auth.currentUser?.uid === OWNER_UID && ownerBrandStatus) ownerBrandStatus.textContent = "You can update the shared logo here.";
     ownerAnalyticsPanel?.classList.remove("owner-analytics-loading");
 });
 ownerAnalyticsClose?.addEventListener("click", closeOwnerAnalyticsPanel);
