@@ -3084,3 +3084,6 @@ body.axon-desktop-app #logoutButton { display: none !important; }
 body.axon-desktop-app #loginButton { display: none !important; }
 
 body.axon-desktop-app #guestButton { display: none !important; }
+
+html.axon-desktop-auth-locked body > :not(#axon-required-auth) { display: none !important; }
+html.axon-desktop-auth-locked #axon-required-auth { display: grid !important; }
