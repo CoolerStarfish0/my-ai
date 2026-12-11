@@ -1,4 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } = require("electron");
+const crypto = require("node:crypto");
 const { autoUpdater } = require("electron-updater");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -188,6 +189,67 @@ function createWindow() {
   });
 }
 
+
+let frontendFingerprint = null;
+let frontendUpdatePromptOpen = false;
+
+async function getFrontendFingerprint() {
+  const checkUrl = new URL(APP_URL);
+  checkUrl.searchParams.set("axon-update-check", String(Date.now()));
+  const response = await fetch(checkUrl, {
+    cache: "no-store",
+    headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error(`Frontend update check returned HTTP ${response.status}`);
+  return crypto.createHash("sha256").update(await response.text()).digest("hex");
+}
+
+async function checkFrontendForUpdates() {
+  if (!app.isPackaged || !mainWindow || mainWindow.isDestroyed() || frontendUpdatePromptOpen) return;
+  try {
+    const latestFingerprint = await getFrontendFingerprint();
+    if (!frontendFingerprint) {
+      frontendFingerprint = latestFingerprint;
+      return;
+    }
+    if (latestFingerprint === frontendFingerprint) return;
+
+    frontendUpdatePromptOpen = true;
+    const choice = await dialog.showMessageBox(mainWindow, {
+      type: "info",
+      title: "Axon update available",
+      message: "A new version of the Axon interface is ready.",
+      detail: "Reload Axon to apply the update. You can choose later if you're in the middle of something.",
+      buttons: ["Reload now", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    });
+    if (choice.response === 0 && mainWindow && !mainWindow.isDestroyed()) {
+      frontendFingerprint = latestFingerprint;
+      mainWindow.webContents.reload();
+    }
+  } catch (error) {
+    console.warn("Axon frontend update check failed:", error.message);
+  } finally {
+    frontendUpdatePromptOpen = false;
+  }
+}
+
+function startUpdateChecks() {
+  if (!app.isPackaged) return;
+  getFrontendFingerprint().then(value => { frontendFingerprint = value; }).catch(error => {
+    console.warn("Axon could not establish frontend version:", error.message);
+  });
+  setInterval(checkFrontendForUpdates, 5 * 60 * 1000);
+  setInterval(() => {
+    autoUpdater.checkForUpdatesAndNotify().catch(error => {
+      console.warn("Axon native update check failed:", error.message);
+    });
+  }, 4 * 60 * 60 * 1000);
+}
+
 app.setAppUserModelId("com.axon.desktop");
 autoUpdater.autoDownload = true;
 autoUpdater.autoInstallOnAppQuit = true;
@@ -199,6 +261,7 @@ app.whenReady().then(async () => {
     autoUpdater.checkForUpdatesAndNotify().catch(error => {
       console.warn("Axon could not check for updates:", error.message);
     });
+    startUpdateChecks();
   }
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
