@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld("axonDesktop", Object.freeze({
 }));
 
 function mountDesktopSettings() {
-  if (!document.body || document.getElementById("axon-desktop-settings-launcher")) return;
+  if (!document.body) return;
 
   const style = document.createElement("style");
   style.id = "axon-desktop-settings-style";
@@ -41,9 +41,11 @@ function mountDesktopSettings() {
   `;
   document.head.appendChild(style);
 
-  const launcher = document.createElement("button");
+  const launcher = document.getElementById("axon-desktop-settings-launcher") || document.createElement("button");
   launcher.id = "axon-desktop-settings-launcher";
   launcher.type = "button";
+  launcher.classList.remove("hidden");
+  launcher.hidden = false;
   launcher.innerHTML = '<span class="axon-settings-icon" aria-hidden="true">⚙</span><span>Settings</span>';
   launcher.title = "Axon settings";
 
@@ -69,11 +71,13 @@ function mountDesktopSettings() {
   `;
 
   const sidebarFooter = document.querySelector(".chat-sidebar-footer");
-  if (sidebarFooter) sidebarFooter.appendChild(launcher);
-  else {
+  if (!sidebarFooter) {
     console.error("Axon sidebar settings location was not found.");
     return;
   }
+  if (!launcher.isConnected) sidebarFooter.appendChild(launcher);
+  if (launcher.dataset.axonSettingsMounted === "true") return;
+  launcher.dataset.axonSettingsMounted = "true";
   document.body.appendChild(dialog);
 
   const preview = dialog.querySelector("#axon-desktop-icon-preview");
