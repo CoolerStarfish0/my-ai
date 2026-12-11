@@ -26,7 +26,7 @@ npm run dist:win
 
 The NSIS installer is written to `dist/`. The desktop app checks GitHub Releases for updates when it starts.
 
-A GitHub Actions workflow named **Build Axon Desktop** runs whenever desktop packaging files change on `main` and uploads a Windows installer artifact. To publish an update, push a tag such as `desktop-v1.0.1`; the **Release Axon Desktop** workflow creates a GitHub Release with the installer. Installed copies check for releases on launch and download updates automatically.
+A GitHub Actions workflow named **Build Axon Desktop** runs whenever desktop packaging files change on `main` and uploads a Windows installer artifact. To publish an update, push a tag such as `v1.0.1`; the **Release Axon Desktop** workflow creates a GitHub Release with the installer. Installed copies check for releases on launch and download updates automatically.
 
 ## Custom app icon
 
