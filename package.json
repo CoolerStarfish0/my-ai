@@ -44,6 +44,7 @@
     ],
     "asar": true,
     "npmRebuild": true,
+    "publish": "github",
     "win": {
       "icon": "assets/axon-icon.ico",
       "target": [
