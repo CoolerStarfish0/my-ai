@@ -3048,3 +3048,35 @@ body.axon-mode-open{overflow:hidden}
 .chat-sidebar-toggle{z-index:1024}
 @media(min-width:1050px){body.chat-sidebar-open .app{padding-left:340px}body.chat-sidebar-open .chat-sidebar-toggle{left:352px}}
 @media(max-width:1049px){.chat-sidebar{width:min(340px,88vw)}}
+
+
+/* Desktop-only mandatory Google authentication gate */
+#axon-required-auth { display: none; }
+body.axon-desktop-auth-locked > :not(#axon-required-auth) { display: none !important; }
+body.axon-desktop-auth-locked #axon-required-auth {
+    position: fixed; inset: 0; z-index: 2147482000; display: grid;
+    place-items: center; padding: 24px;
+    color: #f7f2ff;
+    background: radial-gradient(ellipse at 50% 15%, rgba(113,54,185,.28), transparent 52%), #07040d;
+    font-family: inherit;
+}
+.axon-auth-card {
+    width: min(440px, 100%); padding: 42px 34px; text-align: center;
+    border: 1px solid rgba(190,130,255,.24); border-radius: 26px;
+    background: rgba(18,11,29,.94); box-shadow: 0 28px 100px rgba(0,0,0,.5);
+}
+.axon-auth-mark {
+    width: 64px; height: 64px; margin: 0 auto 20px; display: grid; place-items: center;
+    border-radius: 20px; color: white; font-size: 34px; font-weight: 800;
+    background: linear-gradient(135deg,#a855f7,#4c1d95);
+}
+.axon-auth-eyebrow { color: #c4a2e8; font-size: 10px; letter-spacing: .2em; font-weight: 700; }
+.axon-auth-card h1 { margin: 10px 0; font-size: 32px; }
+.axon-auth-card > p:not(.axon-auth-eyebrow) { color: #b8adc5; line-height: 1.6; }
+#axon-required-google-login {
+    width: 100%; margin: 22px 0 10px; padding: 14px 18px; border: 0; border-radius: 13px;
+    color: white; font-weight: 700; background: linear-gradient(135deg,#a855f7,#6d28d9);
+    cursor: pointer;
+}
+#axon-required-auth-status { min-height: 18px; font-size: 11px; }
+body.axon-desktop-app #logoutButton { display: none !important; }
