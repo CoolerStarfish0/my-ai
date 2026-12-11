@@ -1080,3 +1080,29 @@ body.axon-plugins-open { overflow: hidden !important; }
   width: min(250px, 68vw) !important;
   max-width: min(250px, 68vw) !important;
 }
+
+/* Final override: keep the Axon header mark an actual rounded-square app icon.
+   This file loads after style.css, so these rules override legacy header sizing. */
+.app > header .brand-mark,
+header .brand .brand-mark {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    flex: 0 0 42px !important;
+    border-radius: 22% !important;
+    overflow: hidden !important;
+    clip-path: inset(0 round 22%) !important;
+    display: grid !important;
+    place-items: center !important;
+}
+.app > header .brand-mark img,
+header .brand .brand-mark img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    border-radius: 22% !important;
+}
