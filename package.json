@@ -5,6 +5,10 @@
   "description": "Axon AI desktop application",
   "main": "electron/main.cjs",
   "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CoolerStarfish0/my-ai.git"
+  },
   "scripts": {
     "icons": "node scripts/generate-icons.cjs",
     "prestart": "npm run icons",
@@ -40,15 +44,6 @@
     ],
     "asar": true,
     "npmRebuild": true,
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "CoolerStarfish0",
-        "repo": "my-ai",
-        "tagName": "desktop-v${version}",
-        "releaseName": "Axon v${version}"
-      }
-    ],
     "win": {
       "icon": "assets/axon-icon.ico",
       "target": [
