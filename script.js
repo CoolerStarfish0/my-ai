@@ -4498,7 +4498,7 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
                 };
             }
         } else if (lastGoogleToolResult?.action === "google_read_doc" && isDocumentContinuation &&
-            /\\b(reflection|assignment|classroom|coursework|homework|school|unit|lesson)\\b/i.test(originalMessage + " " + String(lastGoogleToolResult.text || ""))) {
+            /\b(reflection|assignment|classroom|coursework|homework|school|unit|lesson)\b/i.test(originalMessage + " " + String(lastGoogleToolResult.text || ""))) {
             // Fetch Classroom context before asking the model to decide what is missing.
             deterministicAnswer = '[[AXON_GOOGLE_ACTION]]{"action":"classroom_list_pending_work"}[[/AXON_GOOGLE_ACTION]]';
         }
