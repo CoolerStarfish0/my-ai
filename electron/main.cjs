@@ -5,6 +5,9 @@ const path = require("node:path");
 
 const APP_URL = process.env.AXON_WEB_URL || "https://coolerstarfish0.github.io/my-ai/";
 const AUTH_ORIGINS = new Set([
+  "https://accounts.google.com",
+  "https://www.google.com",
+  "https://google.com",
   "https://ai-ef2a5.firebaseapp.com",
   "https://5158-ai-backendpriv.vercel.app"
 ]);
