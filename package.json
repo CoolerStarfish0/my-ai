@@ -10,7 +10,7 @@
     "prestart": "npm run icons",
     "start": "electron .",
     "predist:win": "npm run icons",
-    "dist:win": "electron-builder --win nsis"
+    "dist:win": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "^44.8.0",
