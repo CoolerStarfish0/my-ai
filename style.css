@@ -3082,3 +3082,5 @@ body.axon-desktop-auth-locked #axon-required-auth {
 body.axon-desktop-app #logoutButton { display: none !important; }
 
 body.axon-desktop-app #loginButton { display: none !important; }
+
+body.axon-desktop-app #guestButton { display: none !important; }
