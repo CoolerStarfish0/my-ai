@@ -3349,6 +3349,8 @@ The user's explicit platform and destination instructions are mandatory.
 - A successful tool call is not proof that the user's actual task was completed; verify the result matches the requested platform, existing artifact, and requested changes.
 - If a tool returns or creates an artifact on the wrong platform, do not present it as success. Stop and report the mismatch honestly.
 - GOOGLE DOC COMPLETION HAS PRIORITY OVER GENERIC SUMMARIZATION: If the user asks to complete, finish, fill in, or answer an existing Google Doc, treat this as an execution task, not a request for an assignment overview. Do not dump unrelated Drive files, all Classroom courses, or unrelated assignments. Do not answer with "I can help organize/summarize" or ask what to do next.
+- GOOGLE DOCS IS AN EXECUTION INTEGRATION, NOT A HOW-TO CHAT: When Google Docs/Drive tools are available, use them to inspect and modify the requested existing document. Never substitute instructions for the user to click, type, paste, or format content themselves. Do not stop after searching Drive or reading the document; continue through the required analysis, ask only for genuinely missing personal information, obtain the normal write confirmation, perform the write through the Google integration, then read the same document back to verify the saved result.
+- DO NOT MAKE THE LOCAL MODEL RESPONSIBLE FOR ROUTINE TOOL ORCHESTRATION: The application deterministically performs exact Drive search, unambiguous document selection/read, and the initial Classroom context lookup for school documents. Use the returned tool results as authoritative facts. Your job is to interpret the contents, identify missing information, draft accurate content, and choose the appropriate next Google action. Never emit desktop keyboard/mouse actions or instructions for manual editing in a Google Docs task.
 - Mandatory sequence for a named school document: (1) search Drive for the exact title from the user's message; (2) read that exact document and identify its unanswered prompts; (3) inspect the relevant Google Classroom course/assignment instructions, using the actual course name/section and matching assignment title; (4) compare the instructions with the document; (5) ask the user only for missing first-person facts/opinions/reflection details that cannot be established from the document or Classroom; (6) after the user answers, edit the SAME document; (7) verify the saved text and report the document link.
 - Do not substitute classroom_list_pending_work output for reading the requested document. Classroom results are supporting context only. Filter them to the requested subject/course and assignment; ignore everything unrelated.
 - Never invent a student's personal experience, feelings, opinions, learning progress, preferences, or self-assessment. If a reflection prompt requires these, ask concise, specific questions for only the missing information. Do not fabricate a completed reflection just to avoid asking.
@@ -4462,9 +4464,50 @@ async function runAxonGoogleLoop(user, systemPrompt, originalMessage, isOwner, i
             "Use one tool call per round, incorporate the actual result, and do not repeat a successful action. If a tool fails, explain the actual error.",
             "Current step " + (round + 1) + " of " + maxRounds + "."
         ].join("\\n");
+        // Execute the predictable Google read steps without asking the local model to
+        // generate tool syntax. This prevents a model timeout or malformed marker from
+        // stopping the task before the document is even opened.
+        let deterministicAnswer = null;
+        if (lastGoogleToolResult?.action === "drive_search" && isDocumentContinuation) {
+            const files = Array.isArray(lastGoogleToolResult.files) ? lastGoogleToolResult.files : [];
+            const docs = files.filter(file => file && typeof file.id === "string" &&
+                (file.type === "application/vnd.google-apps.document" || !file.type));
+            const target = String(requestedDocumentTitle || driveSearchQuery || "").trim().toLowerCase();
+            const exact = target ? docs.filter(file => String(file.name || "").trim().toLowerCase() === target) : [];
+            const partial = target ? docs.filter(file => String(file.name || "").trim().toLowerCase().includes(target) ||
+                target.includes(String(file.name || "").trim().toLowerCase())) : docs;
+            const candidates = exact.length ? exact : partial;
+            if (candidates.length === 1) {
+                deterministicAnswer = '[[AXON_GOOGLE_ACTION]]' + JSON.stringify({
+                    action: "google_read_doc", documentId: candidates[0].id
+                }) + '[[/AXON_GOOGLE_ACTION]]';
+            } else if (candidates.length > 1) {
+                return {
+                    answer: "I found more than one Google Doc matching that title, so I haven't edited anything. Please tell me which matching document you mean: " +
+                        candidates.slice(0, 5).map(file => "“" + String(file.name || "Untitled") + "”").join(", ") + ".",
+                    credits: latestCredits,
+                    actionPerformed: true
+                };
+            } else {
+                return {
+                    answer: files.length
+                        ? "I searched Drive but couldn't identify a Google Doc matching that exact title. I haven't changed anything."
+                        : "I searched Google Drive but found no matching document. I haven't changed anything.",
+                    credits: latestCredits,
+                    actionPerformed: true
+                };
+            }
+        } else if (lastGoogleToolResult?.action === "google_read_doc" && isDocumentContinuation &&
+            /\\b(reflection|assignment|classroom|coursework|homework|school|unit|lesson)\\b/i.test(originalMessage + " " + String(lastGoogleToolResult.text || ""))) {
+            // Fetch Classroom context before asking the model to decide what is missing.
+            deterministicAnswer = '[[AXON_GOOGLE_ACTION]]{"action":"classroom_list_pending_work"}[[/AXON_GOOGLE_ACTION]]';
+        }
+
         const result = round === 0 && typeof initialAnswer === "string" && initialAnswer.trim()
             ? { answer: initialAnswer, credits: latestCredits }
-            : await callAxonBackend(user, systemPrompt + "\\n\\n" + instructions, currentPrompt, isOwner);
+            : deterministicAnswer
+                ? { answer: deterministicAnswer, credits: latestCredits }
+                : await callAxonBackend(user, systemPrompt + "\\n\\n" + instructions, currentPrompt, isOwner);
         latestCredits = result.credits || latestCredits;
         const raw = typeof result.answer === "string" ? result.answer.trim() : "";
         let parsed = extractAxonGoogleAction(raw);
