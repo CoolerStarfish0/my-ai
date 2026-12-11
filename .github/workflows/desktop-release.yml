@@ -3,7 +3,7 @@ name: Release Axon Desktop
 on:
   push:
     tags:
-      - "desktop-v*"
+      - "v*"
 
 permissions:
   contents: write
