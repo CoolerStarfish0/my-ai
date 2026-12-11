@@ -1549,7 +1549,18 @@ async function loadPublicAxonBranding() {
         const response = await fetch(BRANDING_URL, { cache: "no-store" });
         if (!response.ok) throw new Error("Branding could not be loaded.");
         const data = await response.json();
-        applyAxonBrandLogo(data.logo || null);
+        let logo = data.logo || null;
+        // Normalize previously saved rectangular uploads too, not only new uploads.
+        if (logo && /^data:image\\/(?:png|jpeg|webp);base64,/i.test(logo)) {
+            try {
+                const blob = await (await fetch(logo)).blob();
+                const file = new File([blob], "axon-brand-image", { type: blob.type || "image/webp" });
+                logo = await resizeBrandImage(file);
+            } catch (normalizationError) {
+                console.warn("Saved Axon logo could not be normalized:", normalizationError);
+            }
+        }
+        applyAxonBrandLogo(logo);
     } catch (error) {
         console.warn("Axon branding unavailable:", error);
     }
