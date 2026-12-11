@@ -12,6 +12,9 @@
     "predist:win": "npm run icons",
     "dist:win": "electron-builder --win nsis --publish never"
   },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
   "devDependencies": {
     "electron": "^44.8.0",
     "electron-builder": "^26.18.0",
@@ -37,6 +40,13 @@
     ],
     "asar": true,
     "npmRebuild": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "CoolerStarfish0",
+        "repo": "my-ai"
+      }
+    ],
     "win": {
       "icon": "assets/axon-icon.ico",
       "target": [
