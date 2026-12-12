@@ -107,7 +107,7 @@ const TERMINAL_COMMANDS = Object.freeze({
   "whoami": { label: "Current user", file: "whoami.exe", args: [] },
   "hostname": { label: "Device name", file: "hostname.exe", args: [] },
   "node": { label: "Node.js version", file: "node.exe", args: ["--version"] },
-  "npm": { label: "npm version", file: "npm.cmd", args: ["--version"] },
+  "npm": { label: "npm version", file: "powershell.exe", args: ["-NoProfile", "-NonInteractive", "-Command", "npm --version"] },
   "python": { label: "Python version", file: "python.exe", args: ["--version"] },
   "git": { label: "Git version", file: "git.exe", args: ["--version"] },
   "git-status": { label: "Git status", file: "git.exe", args: ["status", "--short", "--branch"] },
