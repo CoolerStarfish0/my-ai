@@ -409,6 +409,9 @@ const imageAttachmentTray = document.getElementById("imageAttachmentTray");
 let pendingImageAttachments = [];
 const MAX_IMAGE_ATTACHMENTS = 3;
 const MAX_IMAGE_BYTES = 400 * 1024;
+const MAX_FILE_ATTACHMENTS = 5;
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+let pendingFileAttachments = [];
 
 
 // ==========================================
@@ -703,7 +706,7 @@ function saveChatMessage(role, content, attachments = []) {
     }
     const item = savedChats.find(c => c.id === activeChatId);
     if (!item) return;
-    item.messages.push({ role, content: String(content).slice(0, 30000), ...(attachments.length ? { attachments: attachments.map(image => ({ name: image.name, mimeType: image.mimeType, data: image.data, size: image.size })) } : {}) });
+    item.messages.push({ role, content: String(content).slice(0, 30000), ...(attachments.length ? { attachments: attachments.map(file => ({ name: file.name, mimeType: file.mimeType, size: file.size, ...(file.data ? { data: file.data } : {}) })) } : {}) });
     const messageId = generateId("msg");
     item.title = buildConversationTitle(item.messages);
     item.updatedAt = Date.now();
@@ -5445,7 +5448,8 @@ async function sendMessage() {
 
     const originalMessage = messageInput.value.trim();
     const attachments = pendingImageAttachments.slice();
-    if (!originalMessage && !attachments.length) return;
+    const fileAttachments = pendingFileAttachments.slice();
+    if (!originalMessage && !attachments.length && !fileAttachments.length) return;
     trackFeature("chat");
 
     // The personalised starter greeting is only for an empty chat; remove it on the first send.
@@ -5456,16 +5460,18 @@ async function sendMessage() {
 
     messageInput.value = "";
     pendingImageAttachments = [];
+    pendingFileAttachments = [];
     renderPendingImageAttachments();
-    const userMessage = originalMessage || "Please look at the attached image(s).";
-    addMessage("USER", originalMessage, null, attachments);
-    addConversationMessage("USER", userMessage, attachments);
+    const allAttachments = [...attachments, ...fileAttachments];
+    const userMessage = originalMessage || (attachments.length ? "Please inspect the attached image(s)." : "Please read the attached file(s) and help me with them.");
+    addMessage("USER", originalMessage, null, allAttachments);
+    addConversationMessage("USER", userMessage, allAttachments);
     if (activeSharedChatId) {
         await sendSharedChatMessage(userMessage, attachments);
         return;
     }
 
-    if (!attachments.length) {
+    if (!attachments.length && !fileAttachments.length) {
         const canvaIntent = await handleCanvaChatIntent(originalMessage);
         if (canvaIntent.handled) {
             addConversationMessage("AXON", canvaIntent.answer);
@@ -5476,7 +5482,7 @@ async function sendMessage() {
 
     // Calendar actions are handled locally so Axon only confirms events
     // after they have actually been saved.
-    if (!attachments.length && detectCalendarAddCommand(originalMessage)) {
+    if (!attachments.length && !fileAttachments.length && detectCalendarAddCommand(originalMessage)) {
         const calendarReply = handleCalendarAddCommand(originalMessage);
         addConversationMessage("AXON", calendarReply);
         addMessage("AI", calendarReply);
@@ -5584,15 +5590,16 @@ async function sendMessage() {
     try {
 
         let result;
-        if (attachments.length) {
+        if (attachments.length || fileAttachments.length) {
             const token = await user.getIdToken();
             const response = await fetch(BACKEND_URL + "/api/chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
                 body: JSON.stringify({
-                    prompt: originalMessage || "Please inspect the attached image(s) and describe what you see.",
+                    prompt: originalMessage || (attachments.length ? "Please inspect the attached image(s) and describe what you see." : "Please read the attached file(s), extract their useful contents, and help me with them."),
                     context: buildConversationContext(userMessage),
                     images: attachments.map(image => ({ mimeType: image.mimeType, data: image.data })),
+                    files: fileAttachments.map(file => ({ name: file.name, mimeType: file.mimeType, size: file.size, data: file.data })),
                     system: systemPrompt,
                     workMode: false,
                     adminAction: null,
@@ -5601,7 +5608,7 @@ async function sendMessage() {
             });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
-                const error = new Error(data.error || "Axon couldn't process the image.");
+                const error = new Error(data.error || "Axon couldn't process the attachments.");
                 error.credits = data.credits || null;
                 throw error;
             }
@@ -6050,7 +6057,7 @@ function readImageFile(file) {
 function renderPendingImageAttachments() {
     if (!imageAttachmentTray) return;
     imageAttachmentTray.replaceChildren();
-    imageAttachmentTray.classList.toggle("hidden", !pendingImageAttachments.length);
+    imageAttachmentTray.classList.toggle("hidden", !pendingImageAttachments.length && !pendingFileAttachments.length);
     pendingImageAttachments.forEach((attachment, index) => {
         const item = document.createElement("div");
         item.className = "image-attachment-item";
@@ -6067,27 +6074,53 @@ function renderPendingImageAttachments() {
         item.append(image, label, remove);
         imageAttachmentTray.append(item);
     });
-    if (attachImageButton) attachImageButton.disabled = pendingImageAttachments.length >= MAX_IMAGE_ATTACHMENTS;
+    pendingFileAttachments.forEach((attachment, index) => {
+        const item = document.createElement("div");
+        item.className = "image-attachment-item file-attachment-item";
+        const icon = document.createElement("span");
+        icon.className = "file-attachment-icon";
+        icon.textContent = "FILE";
+        const label = document.createElement("span");
+        label.textContent = attachment.name + " · " + Math.ceil(attachment.size / 1024) + " KB";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Remove " + attachment.name);
+        remove.addEventListener("click", () => { pendingFileAttachments.splice(index, 1); renderPendingImageAttachments(); });
+        item.append(icon, label, remove);
+        imageAttachmentTray.append(item);
+    });
+    if (attachImageButton) attachImageButton.disabled = pendingImageAttachments.length + pendingFileAttachments.length >= MAX_FILE_ATTACHMENTS;
 }
-// Images can be attached using the + button, pasted from the clipboard,
-// or dropped onto the message composer.
+// Any file can be attached using the + button, pasted, or dropped onto the composer.
 let imageImportBusy = false;
+function readAnyFile(file) {
+    return new Promise((resolve, reject) => {
+        if (!file || file.size > MAX_FILE_BYTES) return reject(new Error((file?.name || "File") + " must be 2 MB or smaller."));
+        const reader = new FileReader();
+        reader.onload = () => {
+            const value = String(reader.result || "");
+            const data = value.includes(",") ? value.slice(value.indexOf(",") + 1) : "";
+            if (!data) return reject(new Error("Could not read " + file.name + "."));
+            resolve({ name: String(file.name || "file").slice(0, 180), mimeType: file.type || "application/octet-stream", data, size: file.size });
+        };
+        reader.onerror = () => reject(new Error("Could not read " + file.name + "."));
+        reader.readAsDataURL(file);
+    });
+}
 async function importImageFiles(files) {
     if (imageImportBusy) return;
     imageImportBusy = true;
     try {
-        const incoming = Array.from(files || []).filter(file =>
-            file && typeof file.type === "string" && file.type.startsWith("image/")
-        );
-        const room = Math.max(0, MAX_IMAGE_ATTACHMENTS - pendingImageAttachments.length);
-        if (incoming.length > room) {
-            addMessage("AI", "You can attach up to " + MAX_IMAGE_ATTACHMENTS + " images per message.");
-        }
+        const incoming = Array.from(files || []).filter(Boolean);
+        const room = Math.max(0, MAX_FILE_ATTACHMENTS - pendingImageAttachments.length - pendingFileAttachments.length);
+        if (incoming.length > room) addMessage("AI", "You can attach up to " + MAX_FILE_ATTACHMENTS + " files per message.");
         for (const file of incoming.slice(0, room)) {
             try {
-                pendingImageAttachments.push(await readImageFile(file));
+                if (file.type && file.type.startsWith("image/")) pendingImageAttachments.push(await readImageFile(file));
+                else pendingFileAttachments.push(await readAnyFile(file));
             } catch (error) {
-                addMessage("AI", error.message || "Could not attach that image.");
+                addMessage("AI", error.message || ("Could not attach " + file.name + "."));
             }
         }
     } finally {
@@ -6120,7 +6153,7 @@ imageDropArea?.addEventListener("dragover", event => {
 });
 imageDropArea?.addEventListener("drop", event => {
     const files = Array.from(event.dataTransfer?.files || []);
-    if (!files.some(file => file.type.startsWith("image/"))) return;
+    if (!files.length) return;
     event.preventDefault();
     void importImageFiles(files);
 });
@@ -6130,7 +6163,7 @@ imageDropArea?.addEventListener("drop", event => {
 // ==========================================
 
 function addConversationMessage(role, content, attachments = []) {
-    conversationHistory.push({ role, content, ...(attachments.length ? { images: attachments.map(image => ({ mimeType: image.mimeType, data: image.data })) } : {}) });
+    conversationHistory.push({ role, content, ...(attachments.length ? { attachments: attachments.map(file => ({ name: file.name, mimeType: file.mimeType, size: file.size, ...(file.data ? { data: file.data } : {}) })) } : {}) });
     saveChatMessage(role, content, attachments);
 
     if (
@@ -6443,12 +6476,23 @@ function addMessage(
     if (Array.isArray(attachments) && attachments.length) {
         const gallery = document.createElement("div");
         gallery.className = "message-image-gallery";
-        for (const attachment of attachments.slice(0, MAX_IMAGE_ATTACHMENTS)) {
-            const image = document.createElement("img");
-            image.alt = attachment.name || "Attached image";
-            image.loading = "lazy";
-            image.src = attachment.dataUrl || (attachment.data ? "data:" + (attachment.mimeType || "image/jpeg") + ";base64," + attachment.data : "");
-            if (image.src) gallery.append(image);
+        for (const attachment of attachments.slice(0, MAX_FILE_ATTACHMENTS)) {
+            if (String(attachment.mimeType || "").startsWith("image/")) {
+                const image = document.createElement("img");
+                image.alt = attachment.name || "Attached image";
+                image.loading = "lazy";
+                image.src = attachment.dataUrl || (attachment.data ? "data:" + (attachment.mimeType || "image/jpeg") + ";base64," + attachment.data : "");
+                if (image.src) gallery.append(image);
+            } else {
+                const fileCard = document.createElement("div");
+                fileCard.className = "message-file-card";
+                const fileName = document.createElement("strong");
+                fileName.textContent = attachment.name || "Attached file";
+                const fileMeta = document.createElement("span");
+                fileMeta.textContent = attachment.size ? Math.ceil(attachment.size / 1024) + " KB" : "File attachment";
+                fileCard.append(fileName, fileMeta);
+                gallery.append(fileCard);
+            }
         }
         if (gallery.childElementCount) bubble.append(gallery);
     }
