@@ -1,4 +1,7 @@
 const { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } = require("electron");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+const execFileAsync = promisify(execFile);
 const crypto = require("node:crypto");
 const { autoUpdater } = require("electron-updater");
 const fs = require("node:fs/promises");
@@ -94,6 +97,83 @@ ipcMain.handle("axon:get-icon", async () => {
   const iconPath = await currentIconPath();
   const image = nativeImage.createFromPath(iconPath);
   return image.isEmpty() ? null : image.toDataURL();
+});
+
+
+// Terminal Access is intentionally limited to read-only diagnostics. No shell is invoked.
+const TERMINAL_COMMANDS = Object.freeze({
+  "where": { label: "Current folder", file: "powershell.exe", args: ["-NoProfile", "-NonInteractive", "-Command", "Get-Location | Format-List"] },
+  "list": { label: "List files", file: "powershell.exe", args: ["-NoProfile", "-NonInteractive", "-Command", "Get-ChildItem -Force | Select-Object Mode,Length,Name | Format-Table -AutoSize"] },
+  "whoami": { label: "Current user", file: "whoami.exe", args: [] },
+  "hostname": { label: "Device name", file: "hostname.exe", args: [] },
+  "node": { label: "Node.js version", file: "node.exe", args: ["--version"] },
+  "npm": { label: "npm version", file: "npm.cmd", args: ["--version"] },
+  "python": { label: "Python version", file: "python.exe", args: ["--version"] },
+  "git": { label: "Git version", file: "git.exe", args: ["--version"] },
+  "git-status": { label: "Git status", file: "git.exe", args: ["status", "--short", "--branch"] },
+  "git-log": { label: "Recent commits", file: "git.exe", args: ["log", "-5", "--oneline"] },
+  "git-diff": { label: "Change summary", file: "git.exe", args: ["diff", "--stat"] }
+});
+
+function isAxonRenderer(event) {
+  try {
+    return new URL(event.senderFrame.url).origin === new URL(APP_URL).origin;
+  } catch {
+    return false;
+  }
+}
+
+ipcMain.handle("axon:terminal-choose-folder", async (event) => {
+  if (!isAxonRenderer(event)) return { ok: false, error: "Untrusted renderer." };
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: "Choose a terminal working folder",
+    properties: ["openDirectory"]
+  });
+  if (result.canceled || !result.filePaths[0]) return { cancelled: true };
+  return { ok: true, path: result.filePaths[0] };
+});
+
+ipcMain.handle("axon:terminal-run", async (event, payload = {}) => {
+  if (!isAxonRenderer(event)) return { ok: false, error: "Untrusted renderer." };
+  const command = TERMINAL_COMMANDS[String(payload.commandId || "")];
+  if (!command) return { ok: false, error: "That command is not available in Terminal Access." };
+  let cwd = app.getPath("home");
+  try {
+    const requested = typeof payload.cwd === "string" && payload.cwd.length < 2048 ? payload.cwd : cwd;
+    cwd = await fs.realpath(requested);
+    if (!(await fs.stat(cwd)).isDirectory()) throw new Error("Choose a folder, not a file.");
+  } catch (error) {
+    return { ok: false, error: "Working folder is unavailable: " + error.message };
+  }
+  const approval = await dialog.showMessageBox(mainWindow, {
+    type: "warning",
+    title: "Approve terminal command",
+    message: "Allow Axon to run this read-only command?",
+    detail: command.label + "\\nFolder: " + cwd + "\\n\\nThis command is limited to inspecting device or project information.",
+    buttons: ["Run command", "Cancel"],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true
+  });
+  if (approval.response !== 0) return { cancelled: true };
+  try {
+    const result = await execFileAsync(command.file, command.args, {
+      cwd,
+      windowsHide: true,
+      timeout: 15000,
+      maxBuffer: 128 * 1024,
+      shell: false
+    });
+    return { ok: true, command: command.label, cwd, output: String(result.stdout || "") + String(result.stderr || "") };
+  } catch (error) {
+    return {
+      ok: false,
+      command: command.label,
+      cwd,
+      output: String(error.stdout || "") + String(error.stderr || ""),
+      error: error.killed ? "Command timed out after 15 seconds." : (error.message || "Command failed.")
+    };
+  }
 });
 
 ipcMain.handle("axon:app-info", () => ({
