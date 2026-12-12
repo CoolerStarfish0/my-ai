@@ -6,7 +6,9 @@ contextBridge.exposeInMainWorld("axonDesktop", Object.freeze({
   chooseIcon: () => ipcRenderer.invoke("axon:choose-icon"),
   resetIcon: () => ipcRenderer.invoke("axon:reset-icon"),
   getInfo: () => ipcRenderer.invoke("axon:app-info"),
-  getIcon: () => ipcRenderer.invoke("axon:get-icon")
+  getIcon: () => ipcRenderer.invoke("axon:get-icon"),
+  terminalChooseFolder: () => ipcRenderer.invoke("axon:terminal-choose-folder"),
+  terminalRun: (commandId, cwd) => ipcRenderer.invoke("axon:terminal-run", { commandId, cwd })
 }));
 
 function mountDesktopSettings() {
@@ -153,8 +155,86 @@ function mountDesktopSettings() {
   }).catch(() => {});
 }
 
+
+function mountTerminalAccess() {
+  if (!document.body || !window.axonDesktop?.terminalRun) return;
+  const pluginContent = document.querySelector("#sidebarPluginsDetails .sidebar-modes-content");
+  if (!pluginContent || document.getElementById("axon-terminal-plugin")) return;
+
+  const style = document.createElement("style");
+  style.id = "axon-terminal-access-style";
+  style.textContent = `
+    #axon-terminal-plugin { margin: 12px 0 16px; padding: 12px; border: 1px solid rgba(190,130,255,.2); border-radius: 12px; background: rgba(120,70,170,.08); }
+    #axon-terminal-plugin .axon-terminal-plugin-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    #axon-terminal-plugin strong { display:block; color:#f4edff; font-size:13px; }
+    #axon-terminal-plugin small { display:block; color:#a99bb8; margin-top:3px; font-size:11px; line-height:1.4; }
+    #axon-terminal-plugin button, #axon-terminal-dialog button, #axon-terminal-dialog select { border:1px solid rgba(190,130,255,.28); border-radius:9px; padding:8px 11px; color:#f7f4ff; background:#241337; font:600 12px system-ui; cursor:pointer; }
+    #axon-terminal-plugin button[aria-pressed="true"] { background:#286747; border-color:#3a9c69; }
+    #axon-terminal-open { width:100%; margin-top:10px; }
+    #axon-terminal-dialog { width:min(760px,calc(100vw - 30px)); max-width:760px; border:1px solid rgba(190,130,255,.3); border-radius:18px; padding:20px; color:#f7f4ff; background:#100a19; box-shadow:0 24px 90px #000a; font:14px system-ui; }
+    #axon-terminal-dialog::backdrop { background:#000b; backdrop-filter:blur(5px); }
+    #axon-terminal-dialog h2 { margin:0 0 5px; font-size:20px; }
+    #axon-terminal-dialog p { color:#aaa0b8; font-size:12px; line-height:1.5; }
+    #axon-terminal-dialog .axon-terminal-toolbar { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+    #axon-terminal-dialog select { flex:1; min-width:180px; }
+    #axon-terminal-dialog pre { min-height:180px; max-height:42vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:14px; border-radius:10px; background:#08060d; color:#d9f5df; font:12px/1.55 ui-monospace,Consolas,monospace; }
+    #axon-terminal-dialog .axon-terminal-folder { overflow-wrap:anywhere; }
+    #axon-terminal-dialog button:disabled { opacity:.5; cursor:wait; }
+  `;
+  document.head.appendChild(style);
+
+  const card = document.createElement("section");
+  card.id = "axon-terminal-plugin";
+  card.innerHTML = '<div class="axon-terminal-plugin-row"><div><strong>⌨ Terminal Access</strong><small>Local desktop diagnostics</small></div><button id="axon-terminal-toggle" type="button" aria-pressed="false">Off</button></div><button id="axon-terminal-open" type="button" disabled>Open terminal</button><small id="axon-terminal-plugin-status" role="status">Disabled · Enable to use local terminal tools.</small>';
+  const agentPanel = pluginContent.querySelector("#axonAgentPanel");
+  pluginContent.insertBefore(card, agentPanel || pluginContent.firstChild);
+
+  const dialog = document.createElement("dialog");
+  dialog.id = "axon-terminal-dialog";
+  dialog.innerHTML = '<button id="axon-terminal-close" type="button" style="float:right">Close</button><h2>Terminal Access</h2><p>Axon desktop can run a small set of read-only diagnostic commands on this device. Each command requires approval in a native dialog.</p><p class="axon-terminal-folder">Working folder: <strong id="axon-terminal-folder-label"></strong></p><div class="axon-terminal-toolbar"><button id="axon-terminal-choose-folder" type="button">Choose folder</button><select id="axon-terminal-command"><option value="where">Current folder</option><option value="list">List files</option><option value="whoami">Current user</option><option value="hostname">Device name</option><option value="node">Node.js version</option><option value="npm">npm version</option><option value="python">Python version</option><option value="git">Git version</option><option value="git-status">Git status</option><option value="git-log">Recent commits</option><option value="git-diff">Change summary</option></select><button id="axon-terminal-run" type="button">Run</button></div><pre id="axon-terminal-output" aria-live="polite">Terminal is ready. Choose a command and press Run.</pre>';
+  document.body.appendChild(dialog);
+
+  const toggle = card.querySelector("#axon-terminal-toggle");
+  const open = card.querySelector("#axon-terminal-open");
+  const status = card.querySelector("#axon-terminal-plugin-status");
+  const folderLabel = dialog.querySelector("#axon-terminal-folder-label");
+  const output = dialog.querySelector("#axon-terminal-output");
+  const run = dialog.querySelector("#axon-terminal-run");
+  let enabled = false;
+  let cwd = null;
+  const refreshFolder = () => { folderLabel.textContent = cwd || "Your user home folder (default)"; };
+  refreshFolder();
+
+  toggle.addEventListener("click", () => {
+    enabled = !enabled;
+    toggle.setAttribute("aria-pressed", String(enabled));
+    toggle.textContent = enabled ? "On" : "Off";
+    open.disabled = !enabled;
+    status.textContent = enabled ? "Enabled · Commands still require individual approval." : "Disabled · Terminal tools are unavailable.";
+    if (!enabled && dialog.open) dialog.close();
+  });
+  open.addEventListener("click", () => { if (enabled) dialog.showModal(); });
+  dialog.querySelector("#axon-terminal-close").addEventListener("click", () => dialog.close());
+  dialog.querySelector("#axon-terminal-choose-folder").addEventListener("click", async () => {
+    const result = await window.axonDesktop.terminalChooseFolder();
+    if (result?.ok) { cwd = result.path; refreshFolder(); output.textContent = "Working folder updated."; }
+  });
+  run.addEventListener("click", async () => {
+    if (!enabled) return;
+    run.disabled = true;
+    output.textContent = "Waiting for approval…";
+    try {
+      const result = await window.axonDesktop.terminalRun(dialog.querySelector("#axon-terminal-command").value, cwd);
+      output.textContent = result.cancelled ? "Command cancelled." : [result.output, result.error].filter(Boolean).join("\\n") || (result.ok ? "Command completed with no output." : "Command failed.");
+    } catch (error) {
+      output.textContent = error.message || "Terminal command failed.";
+    } finally { run.disabled = false; }
+  });
+}
+
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", mountDesktopSettings, { once: true });
+  document.addEventListener("DOMContentLoaded", () => { mountDesktopSettings(); mountTerminalAccess(); }, { once: true });
 } else {
   mountDesktopSettings();
+  mountTerminalAccess();
 }
