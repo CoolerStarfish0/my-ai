@@ -3188,3 +3188,8 @@ html.axon-desktop-auth-locked #axon-required-auth { display: grid !important; }
     object-fit: cover;
     border-radius: 22%;
 }
+
+.message-file-card{display:flex;flex-direction:column;gap:4px;min-width:150px;max-width:min(100%,280px);padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.055);overflow-wrap:anywhere}
+.message-file-card strong{font-size:12px;font-weight:750}
+.message-file-card span{font-size:10px;opacity:.65}
+.file-attachment-item .file-attachment-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;height:30px;border-radius:7px;background:rgba(167,139,250,.18);font-size:9px;font-weight:850;letter-spacing:.04em}
