@@ -1219,3 +1219,28 @@ header .brand .brand-mark img {
     object-position: center !important;
     border-radius: 22% !important;
 }
+
+/* Sidebar layout correction: keep Settings anchored to the bottom.
+   The earlier compact-history rule set #chatHistoryList to flex: 0 0 auto,
+   preventing it from taking the available space and pushing the footer down. */
+.chat-sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+}
+.chat-sidebar #chatHistoryList {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+}
+.chat-sidebar .chat-sidebar-footer {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 5 !important;
+    flex: 0 0 auto !important;
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
+}
