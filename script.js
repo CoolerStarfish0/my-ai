@@ -1078,12 +1078,13 @@ function buildSharedSystemPrompt(messages) {
     ].join("\n\n");
 }
 
-async function sendSharedChatMessage(originalMessage, attachments = []) {
+async function sendSharedChatMessage(originalMessage, attachments = [], files = []) {
     const user = auth.currentUser;
     if (!user || !activeSharedChatId) return;
     workActionBusy = true;
     try {
-        await sharedChatRequest("sendMessage", "POST", { chatId: activeSharedChatId, role: "USER", content: originalMessage || "Please look at the attached image(s).", images: attachments.map(image => ({ name: image.name, mimeType: image.mimeType, data: image.data })) });
+        const sharedContent = [originalMessage || "Please inspect the attached files.", ...(files.length ? ["Attached files: " + files.map(file => file.name).join(", ")] : [])].filter(Boolean).join("\n");
+        await sharedChatRequest("sendMessage", "POST", { chatId: activeSharedChatId, role: "USER", content: sharedContent, images: attachments.map(image => ({ name: image.name, mimeType: image.mimeType, data: image.data })) });
         const latestRoom = await sharedChatRequest("messages", "GET", { chatId: activeSharedChatId });
         activeSharedChat = latestRoom.chat;
         renderSharedMessages(latestRoom.messages);
@@ -1093,8 +1094,9 @@ async function sendSharedChatMessage(originalMessage, attachments = []) {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken },
             body: JSON.stringify({
-                prompt: originalMessage || "Please inspect the attached image(s) and describe what you see.",
+                prompt: originalMessage || (attachments.length ? "Please inspect the attached image(s)." : "Please read the attached files and help me with them."),
                 images: attachments.map(image => ({ mimeType: image.mimeType, data: image.data })),
+                files: files.map(file => ({ name: file.name, mimeType: file.mimeType, size: file.size, data: file.data })),
                 system: buildSharedSystemPrompt(sharedChatMessages),
                 workMode: false,
                 adminAction: null,
@@ -5468,7 +5470,7 @@ async function sendMessage() {
     addMessage("USER", originalMessage, null, allAttachments);
     addConversationMessage("USER", userMessage, allAttachments);
     if (activeSharedChatId) {
-        await sendSharedChatMessage(userMessage, attachments);
+        await sendSharedChatMessage(userMessage, attachments, fileAttachments);
         return;
     }
 
