@@ -410,7 +410,8 @@ let pendingImageAttachments = [];
 const MAX_IMAGE_ATTACHMENTS = 3;
 const MAX_IMAGE_BYTES = 400 * 1024;
 const MAX_FILE_ATTACHMENTS = 5;
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_FILE_BYTES = 1024 * 1024;
+const MAX_TOTAL_FILE_BYTES = 1536 * 1024;
 let pendingFileAttachments = [];
 
 
@@ -1014,7 +1015,7 @@ function renderSharedMessages(messages) {
         if (!message || !["USER", "AXON"].includes(message.role) || typeof message.content !== "string") continue;
         const senderName = message.role === "AXON" ? "Axon" : (message.senderName || "Member");
         const shownContent = message.role === "USER" ? senderName + ":\n" + message.content : message.content;
-        addMessage(message.role === "USER" ? "USER" : "AI", shownContent, null, (message.images || []).map(image => ({ ...image, dataUrl: image.dataUrl || (image.data ? "data:" + (image.mimeType || "image/jpeg") + ";base64," + image.data : "") })));
+        addMessage(message.role === "USER" ? "USER" : "AI", shownContent, null, (message.attachments || message.images || []).map(image => ({ ...image, dataUrl: image.dataUrl || (image.data && String(image.mimeType || "").startsWith("image/") ? "data:" + (image.mimeType || "image/jpeg") + ";base64," + image.data : "") })));
         conversationHistory.push({
             role: message.role,
             content: message.role === "USER" ? senderName + ": " + message.content : message.content
@@ -6096,7 +6097,7 @@ function renderPendingImageAttachments() {
 let imageImportBusy = false;
 function readAnyFile(file) {
     return new Promise((resolve, reject) => {
-        if (!file || file.size > MAX_FILE_BYTES) return reject(new Error((file?.name || "File") + " must be 2 MB or smaller."));
+        if (!file || file.size > MAX_FILE_BYTES) return reject(new Error((file?.name || "File") + " must be 1 MB or smaller."));
         const reader = new FileReader();
         reader.onload = () => {
             const value = String(reader.result || "");
@@ -6117,8 +6118,14 @@ async function importImageFiles(files) {
         if (incoming.length > room) addMessage("AI", "You can attach up to " + MAX_FILE_ATTACHMENTS + " files per message.");
         for (const file of incoming.slice(0, room)) {
             try {
-                if (file.type && file.type.startsWith("image/")) pendingImageAttachments.push(await readImageFile(file));
-                else pendingFileAttachments.push(await readAnyFile(file));
+                if (/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+                    if (pendingImageAttachments.length >= MAX_IMAGE_ATTACHMENTS) throw new Error("You can attach up to 3 images per message.");
+                    pendingImageAttachments.push(await readImageFile(file));
+                } else {
+                    const currentTotal = pendingFileAttachments.reduce((sum, item) => sum + item.size, 0);
+                    if (currentTotal + file.size > MAX_TOTAL_FILE_BYTES) throw new Error("Files must total 1.5 MB or less per message.");
+                    pendingFileAttachments.push(await readAnyFile(file));
+                }
             } catch (error) {
                 addMessage("AI", error.message || ("Could not attach " + file.name + "."));
             }
