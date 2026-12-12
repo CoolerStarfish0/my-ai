@@ -707,7 +707,7 @@ function saveChatMessage(role, content, attachments = []) {
     }
     const item = savedChats.find(c => c.id === activeChatId);
     if (!item) return;
-    item.messages.push({ role, content: String(content).slice(0, 30000), ...(attachments.length ? { attachments: attachments.map(file => ({ name: file.name, mimeType: file.mimeType, size: file.size, ...(file.data ? { data: file.data } : {}) })) } : {}) });
+    item.messages.push({ role, content: String(content).slice(0, 30000), ...(attachments.length ? { attachments: attachments.map(file => ({ name: file.name, mimeType: file.mimeType, size: file.size, ...(String(file.mimeType || "").startsWith("image/") && file.data ? { data: file.data } : {}) })) } : {}) });
     const messageId = generateId("msg");
     item.title = buildConversationTitle(item.messages);
     item.updatedAt = Date.now();
