@@ -1773,6 +1773,41 @@ async function saveOwnerTunnelConfig() {
 ownerTunnelSyncButton?.addEventListener("click", () => { void saveOwnerTunnelConfig(); });
 ownerTunnelRefreshButton?.addEventListener("click", () => { void loadOwnerTunnelConfig(); });
 
+const ownerLaunchCommandsButton = document.getElementById("ownerLaunchCommandsButton");
+const ownerLaunchCommandsStatus = document.getElementById("ownerLaunchCommandsStatus");
+
+async function launchOwnerAICommands() {
+    const user = auth.currentUser;
+    if (!ownerLaunchCommandsStatus || !user || user.isAnonymous || user.uid !== OWNER_UID) return;
+
+    ownerLaunchCommandsButton.disabled = true;
+    ownerLaunchCommandsStatus.textContent = "Sending a secure startup request to your PC…";
+
+    try {
+        const token = await user.getIdToken();
+        const response = await fetch(BACKEND_URL + "/api/launch-commands", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token
+            },
+            body: JSON.stringify({})
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not send the startup request.");
+
+        ownerLaunchCommandsStatus.textContent = data.alreadyQueued
+            ? "A startup request is already queued. Your PC will process it shortly."
+            : "Startup request queued. Your PC will start any missing AI services shortly.";
+    } catch (error) {
+        ownerLaunchCommandsStatus.textContent = error.message || "Could not send the startup request.";
+    } finally {
+        ownerLaunchCommandsButton.disabled = false;
+    }
+}
+
+ownerLaunchCommandsButton?.addEventListener("click", () => { void launchOwnerAICommands(); });
+
 function closeOwnerAnalyticsPanel() {
     ownerAnalyticsPanel?.classList.remove("owner-analytics-loading");
     ownerAnalyticsPanel?.classList.add("hidden");

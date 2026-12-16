@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="games.css">
     <link rel="stylesheet" href="video-studio.css?v=axon-video-studio-2">
     <link rel="stylesheet" href="axon-refresh.css?v=20261212-chat-greeting-layout-5">
-    <script type="module" src="script.js?v=axon-file-attachments-20261212-1"></script>
+    <script type="module" src="script.js?v=axon-owner-launch-commands-20261216-1"></script>
     <script type="module" src="games.js?v=market-day-2"></script>
 </head>
 <body>
@@ -333,6 +333,20 @@
                     <button id="ownerTunnelRefresh" type="button">Load saved URL</button>
                 </div>
                 <p id="ownerTunnelStatus" class="owner-rank-status" role="status">Only the signed-in owner can change this setting.</p>
+            </section>
+
+            <section class="owner-rank-manager" aria-labelledby="ownerLaunchCommandsHeading">
+                <div class="owner-rank-heading">
+                    <div>
+                        <span class="owner-analytics-kicker">LOCAL AI STARTUP</span>
+                        <h3 id="ownerLaunchCommandsHeading">Launch Commands</h3>
+                    </div>
+                </div>
+                <p class="owner-analytics-note">Start any missing Axon AI services on your connected PC, including Ollama, Qwen4, the local bridge, and Cloudflare Tunnel. Your PC must be awake and online.</p>
+                <div class="owner-tunnel-actions">
+                    <button id="ownerLaunchCommandsButton" type="button">Launch Commands</button>
+                </div>
+                <p id="ownerLaunchCommandsStatus" class="owner-rank-status" role="status" aria-live="polite">Only the signed-in owner can start AI services.</p>
             </section>
 
             <section class="feature-analytics-section" aria-labelledby="featureAnalyticsHeading">
