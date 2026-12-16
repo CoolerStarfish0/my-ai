@@ -1785,7 +1785,7 @@ async function launchOwnerAICommands() {
 
     try {
         const token = await user.getIdToken();
-        const response = await fetch(BACKEND_URL + "/api/launch-commands", {
+        const response = await fetch(BACKEND_URL + "/api/tunnel-sync?mode=launch-commands", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
