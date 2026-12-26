@@ -1244,3 +1244,148 @@ header .brand .brand-mark img {
     margin-top: auto !important;
     margin-bottom: 0 !important;
 }
+
+
+/* 2026-12-26: full-viewport desktop workspace + calmer layout */
+@media (min-width: 761px) {
+  html, body {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+  .app {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+  }
+  .app > header {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+    z-index: 1100 !important;
+    display: flex !important;
+    width: 100% !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 24px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #eceef2 !important;
+    border-radius: 0 !important;
+    background: rgba(255,255,255,.97) !important;
+    box-shadow: 0 1px 8px rgba(20,30,50,.035) !important;
+    backdrop-filter: blur(16px) !important;
+  }
+  .app > main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+  }
+  #chat.chat {
+    position: fixed !important;
+    top: 64px !important;
+    right: 0 !important;
+    bottom: 112px !important;
+    left: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 34px clamp(28px, 5vw, 76px) 30px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    background: #fff !important;
+  }
+  body.chat-sidebar-open #chat.chat {
+    left: 278px !important;
+  }
+  #chat .message {
+    width: min(100%, 1040px) !important;
+    max-width: 1040px !important;
+  }
+  #chat .message .bubble {
+    line-height: 1.72 !important;
+  }
+  #chat .message.user .bubble {
+    max-width: min(78%, 720px) !important;
+  }
+  #chat .welcome-state {
+    width: min(100%, 900px) !important;
+    max-width: 900px !important;
+  }
+  .input-area,
+  body:not(.chat-sidebar-open) .input-area,
+  body.chat-sidebar-open .input-area {
+    position: fixed !important;
+    right: auto !important;
+    bottom: 20px !important;
+    left: 50% !important;
+    z-index: 1200 !important;
+    width: min(1100px, calc(100vw - 64px)) !important;
+    max-width: none !important;
+    min-height: 66px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 10px 14px !important;
+    transform: translateX(-50%) !important;
+    border: 1px solid #e4e6ec !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+    box-shadow: 0 5px 24px rgba(25,35,55,.07) !important;
+  }
+  body.chat-sidebar-open .input-area {
+    left: calc(278px + (100vw - 278px) / 2) !important;
+    width: min(1100px, calc(100vw - 278px - 64px)) !important;
+  }
+  .input-area:focus-within {
+    border-color: #c9c5f3 !important;
+    box-shadow: 0 7px 28px rgba(45,40,100,.09) !important;
+  }
+  .input-area #messageInput {
+    min-height: 44px !important;
+    font-size: 15px !important;
+  }
+  .chat-sidebar {
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 278px !important;
+    max-width: 278px !important;
+    height: 100dvh !important;
+    padding: 20px 14px !important;
+    padding-top: 78px !important;
+    box-sizing: border-box !important;
+    border-right: 1px solid #eceef2 !important;
+    box-shadow: none !important;
+  }
+  .chat-sidebar-toggle,
+  body.chat-sidebar-open .chat-sidebar-toggle {
+    top: 76px !important;
+    left: 292px !important;
+    z-index: 1300 !important;
+  }
+  body:not(.chat-sidebar-open) .chat-sidebar-toggle {
+    left: 14px !important;
+  }
+  .chat-sidebar-heading {
+    top: 0 !important;
+    background: #fff !important;
+  }
+}
